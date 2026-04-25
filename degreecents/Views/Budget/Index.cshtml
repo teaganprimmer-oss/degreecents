@@ -1,0 +1,418 @@
+@{
+    ViewData["Title"] = "Transactions";
+    ViewBag.ActivePage = "Budget";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .sidebar, .sidebar-section { overflow: visible !important; }
+    .sidebar-link { position: relative !important; overflow: visible !important; }
+
+    /* Summary strip */
+    .budget-summary {
+        display: grid;
+        grid-template-columns: repeat(3,1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+
+    /* Charts row */
+    .charts-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1.25rem;
+        margin-bottom: 1.5rem;
+    }
+    .chart-card { padding: 1.25rem; }
+    .chart-title { font-size: 0.78rem; font-weight: 700; text-transform: uppercase;
+                   letter-spacing: 0.07em; color: var(--text-muted); margin-bottom: 1rem; }
+    canvas { display: block; width: 100% !important; }
+
+    /* Add form */
+    .add-form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr 1fr 1fr auto;
+        gap: 0.75rem;
+        align-items: end;
+    }
+
+    /* Table */
+    .tx-table { width: 100%; border-collapse: collapse; }
+    .tx-table thead th {
+        font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.07em;
+        color: var(--text-muted); text-align: left;
+        padding: 0.7rem 1rem; border-bottom: 1px solid var(--border);
+        background: var(--card2); white-space: nowrap;
+    }
+    .tx-table thead th:first-child { border-radius: var(--radius) 0 0 0; }
+    .tx-table thead th:last-child  { border-radius: 0 var(--radius) 0 0; }
+    .tx-table tbody td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border); font-size: 0.84rem; vertical-align: middle; }
+    .tx-table tbody tr:last-child td { border-bottom: none; }
+    .tx-table tbody tr:hover td { background: var(--card2); }
+
+    /* Category pill */
+    .cat-pill { display: inline-block; padding: 0.18rem 0.55rem; border-radius: 99px; font-size: 0.71rem; font-weight: 600; background: var(--card2); color: var(--text-muted); }
+
+    @@media (max-width: 860px) {
+        .charts-row       { grid-template-columns: 1fr; }
+        .budget-summary   { grid-template-columns: 1fr 1fr; }
+        .add-form-grid    { grid-template-columns: 1fr 1fr; }
+        .add-form-grid button { grid-column: 1 / -1; }
+        .hide-mobile      { display: none; }
+    }
+    @@media (max-width: 768px) {
+        .budget-summary   { grid-template-columns: 1fr 1fr !important; gap: 0.6rem !important; }
+        .add-form-grid    { grid-template-columns: 1fr !important; gap: 0.6rem !important; }
+        .add-form-grid button { grid-column: 1 / -1; width: 100%; justify-content: center; }
+        .chart-card       { padding: 0.85rem !important; }
+        .chart-title      { font-size: 0.72rem !important; }
+        /* Table header: more compact */
+        .tx-table thead th { padding: 0.5rem 0.65rem !important; font-size: 0.62rem !important; }
+        .tx-table tbody td { padding: 0.55rem 0.65rem !important; font-size: 0.8rem !important; }
+        /* Filter controls stack */
+        .table-wrap > div:first-child { flex-direction: column !important; align-items: flex-start !important; }
+        .table-wrap > div:first-child > div { width: 100%; }
+        .table-wrap > div:first-child select { width: 100% !important; }
+    }
+    @@media (max-width: 480px) {
+        .budget-summary   { grid-template-columns: 1fr !important; }
+    }
+</style>
+
+<!-- Chart.js from CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+
+<div class="app-layout">
+    @await Html.PartialAsync("_Sidebar")
+    <div class="main-content">
+
+        <div class="flex-between mb-3" style="flex-wrap:wrap;gap:0.75rem;">
+            <h1 style="font-family:'Fraunces',serif;font-size:1.6rem;font-weight:700;margin:0;">Transactions</h1>
+            <button class="btn btn-primary" onclick="toggleAddForm()">+ Add Transaction</button>
+        </div>
+
+        <!-- Summary -->
+        <div class="budget-summary fade-up">
+            <div class="card">
+                <div class="card-label">Income</div>
+                <div class="stat-value text-success" id="budget-income">R 0</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Expenses</div>
+                <div class="stat-value text-danger" id="budget-spent">R 0</div>
+            </div>
+            <div class="card card-gold">
+                <div class="card-label">Balance</div>
+                <div class="stat-value text-gold" id="budget-balance">R 0</div>
+            </div>
+        </div>
+
+        <!-- Add form -->
+        <div class="add-tx-card mb-3 card" id="addForm" style="display:none;padding:1.5rem;">
+            <p class="card-label" style="margin-bottom:1rem;">Log a new transaction</p>
+            <div class="add-form-grid">
+                <input type="text"   class="form-control" placeholder="Description"  id="txDesc" />
+                <input type="number" class="form-control" placeholder="Amount (R)"   id="txAmt"  />
+                <select class="form-control" id="txType">
+                    <option value="expense">Expense</option>
+                    <option value="income">Income</option>
+                </select>
+                <select class="form-control" id="txCat">
+                    <option>Food &amp; Groceries</option>
+                    <option>Transport</option>
+                    <option>Accommodation</option>
+                    <option>Education</option>
+                    <option>Entertainment</option>
+                    <option>Clothing</option>
+                    <option>Healthcare</option>
+                    <option>Savings</option>
+                    <option>Other</option>
+                </select>
+                <button class="btn btn-primary" onclick="addPageTransaction()">Add</button>
+            </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="charts-row" id="chartsRow" style="display:none;">
+            <div class="card chart-card">
+                <div class="chart-title">Spending Over Time (Last 30 Days)</div>
+                <canvas id="lineChart" height="200"></canvas>
+            </div>
+            <div class="card chart-card">
+                <div class="chart-title">Expenses by Category</div>
+                <canvas id="pieChart" height="200"></canvas>
+            </div>
+        </div>
+
+        <!-- Transactions table -->
+        <div class="table-wrap card">
+            <div style="padding:1rem 1rem 0;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:0.5rem;">
+                <span class="card-label" style="margin:0;">All Transactions</span>
+                <div style="display:flex;gap:0.5rem;flex-wrap:wrap;">
+                    <select class="form-control" id="filterType" onchange="renderBudgetPage()" style="width:auto;font-size:0.8rem;padding:0.35rem 0.65rem;">
+                        <option value="">All types</option>
+                        <option value="income">Income only</option>
+                        <option value="expense">Expenses only</option>
+                    </select>
+                    <select class="form-control" id="filterCat" onchange="renderBudgetPage()" style="width:auto;font-size:0.8rem;padding:0.35rem 0.65rem;">
+                        <option value="">All categories</option>
+                        <option>Food &amp; Groceries</option>
+                        <option>Transport</option>
+                        <option>Accommodation</option>
+                        <option>Education</option>
+                        <option>Entertainment</option>
+                        <option>Clothing</option>
+                        <option>Healthcare</option>
+                        <option>Savings</option>
+                        <option>Other</option>
+                    </select>
+                </div>
+            </div>
+            <div style="overflow-x:auto;margin-top:0.75rem;">
+                <table class="tx-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Description</th>
+                            <th class="hide-mobile">Category</th>
+                            <th class="hide-mobile">Type</th>
+                            <th>Amount</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody id="budget-tx-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+var lineChartInst = null;
+var pieChartInst  = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (!currentUser) { window.location.href = '/Account/Login'; return; }
+    renderBudgetPage();
+});
+
+function toggleAddForm() {
+    var f = document.getElementById('addForm');
+    f.style.display = f.style.display === 'none' ? 'block' : 'none';
+    if (f.style.display === 'block') document.getElementById('txDesc').focus();
+}
+
+function getAllTx() {
+    var allTx = loadTx();
+    return (allTx[currentUser.id] || []).slice().reverse();
+}
+
+function renderBudgetPage() {
+    var txs     = getAllTx();
+    var typeF   = document.getElementById('filterType').value;
+    var catF    = document.getElementById('filterCat').value;
+
+    var allInc  = txs.filter(function(t){ return t.type === 'income'; }).reduce(function(s,t){ return s+t.amt; }, 0);
+    var inc     = allInc > 0 ? allInc : (currentUser.income || 0);
+    var exp     = txs.filter(function(t){ return t.type === 'expense'; }).reduce(function(s,t){ return s+t.amt; }, 0);
+    var rawBal  = inc - exp;
+    var isOverspent = rawBal < 0;
+
+    document.getElementById('budget-income').textContent  = 'R ' + inc.toLocaleString('en-ZA');
+    document.getElementById('budget-spent').textContent   = 'R ' + exp.toLocaleString('en-ZA');
+    var balEl = document.getElementById('budget-balance');
+    balEl.textContent = isOverspent ? 'R 0 ⚠️' : 'R ' + rawBal.toLocaleString('en-ZA');
+    balEl.className = isOverspent ? 'stat-value text-danger' : 'stat-value text-gold';
+    balEl.title = isOverspent ? 'Overspent by R ' + Math.abs(rawBal).toLocaleString('en-ZA') : '';
+
+    // Filter for table
+    var filtered = txs.slice();
+    if (typeF) filtered = filtered.filter(function(t){ return t.type === typeF; });
+    if (catF)  filtered = filtered.filter(function(t){ return t.cat  === catF;  });
+
+    var tbody = document.getElementById('budget-tx-list');
+    if (filtered.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--text-muted);padding:2.5rem;">No transactions yet. Click "+ Add Transaction" to get started.</td></tr>';
+    } else {
+        tbody.innerHTML = filtered.map(function(t) {
+            return '<tr>' +
+                '<td style="color:var(--text-muted);white-space:nowrap;">' + (t.date||'') + '</td>' +
+                '<td>' + escH(t.desc) + '</td>' +
+                '<td class="hide-mobile"><span class="cat-pill">' + escH(t.cat||'') + '</span></td>' +
+                '<td class="hide-mobile" style="text-transform:capitalize;color:var(--text-muted);">' + (t.type||'') + '</td>' +
+                '<td class="' + (t.type==='income'?'text-success':'text-danger') + '" style="font-weight:600;white-space:nowrap;">R ' + (t.amt||0).toLocaleString('en-ZA') + '</td>' +
+                '<td><button class="btn-ghost" title="Delete" onclick="deleteTx(\'' + t.id + '\')">' +
+                    '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>' +
+                '</button></td>' +
+            '</tr>';
+        }).join('');
+    }
+
+    // Charts
+    renderCharts(txs);
+}
+
+function parseTxDate(str) {
+    if (!str) return null;
+    // Handle "12 Apr 2026" format (en-ZA locale output)
+    var months = {Jan:0,Feb:1,Mar:2,Apr:3,May:4,Jun:5,Jul:6,Aug:7,Sep:8,Oct:9,Nov:10,Dec:11};
+    var parts = str.split(' ');
+    if (parts.length === 3 && months[parts[1]] !== undefined) {
+        return new Date(parseInt(parts[2]), months[parts[1]], parseInt(parts[0]));
+    }
+    return new Date(str);
+}
+
+function renderCharts(txs) {
+    if (txs.length === 0) {
+        document.getElementById('chartsRow').style.display = 'none';
+        return;
+    }
+    document.getElementById('chartsRow').style.display = 'grid';
+
+    // ── Line chart: daily spending over last 30 days ──
+    var now  = new Date();
+    var days = [];
+    var dayMap = {};
+    for (var i = 29; i >= 0; i--) {
+        var d = new Date(now);
+        d.setDate(d.getDate() - i);
+        var label = d.toLocaleDateString('en-ZA', { day:'2-digit', month:'short' });
+        days.push(label);
+        dayMap[label] = 0;
+    }
+    txs.filter(function(t){ return t.type === 'expense'; }).forEach(function(t) {
+        var d = parseTxDate(t.date);
+        if (!d || isNaN(d)) return;
+        var diff = Math.round((now - d) / 86400000);
+        if (diff >= 0 && diff < 30) {
+            var label = d.toLocaleDateString('en-ZA', { day:'2-digit', month:'short' });
+            if (dayMap[label] !== undefined) dayMap[label] += t.amt;
+        }
+    });
+
+    var goldColor   = getComputedStyle(document.documentElement).getPropertyValue('--gold').trim() || '#C9A84C';
+    var borderColor = getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#262626';
+    var textMuted   = getComputedStyle(document.documentElement).getPropertyValue('--text-muted').trim() || '#7A7672';
+    var cardBg      = getComputedStyle(document.documentElement).getPropertyValue('--card2').trim() || '#1A1A1A';
+
+    var lineCtx = document.getElementById('lineChart').getContext('2d');
+    if (lineChartInst) lineChartInst.destroy();
+    lineChartInst = new Chart(lineCtx, {
+        type: 'line',
+        data: {
+            labels: days,
+            datasets: [{
+                label: 'Daily Spending',
+                data: days.map(function(d){ return dayMap[d]; }),
+                borderColor: goldColor,
+                backgroundColor: 'rgba(201,168,76,0.08)',
+                borderWidth: 2,
+                pointRadius: 2,
+                pointHoverRadius: 5,
+                fill: true,
+                tension: 0.35
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: { legend: { display: false } },
+            scales: {
+                x: {
+                    ticks: { color: textMuted, font: { size: 10 }, maxTicksLimit: 8 },
+                    grid:  { color: borderColor }
+                },
+                y: {
+                    ticks: { color: textMuted, font: { size: 10 },
+                             callback: function(v){ return 'R' + v.toLocaleString('en-ZA'); } },
+                    grid: { color: borderColor }
+                }
+            }
+        }
+    });
+
+    // ── Pie chart: expense breakdown by category ──
+    var catMap = {};
+    txs.filter(function(t){ return t.type === 'expense'; }).forEach(function(t) {
+        catMap[t.cat] = (catMap[t.cat] || 0) + t.amt;
+    });
+    var cats   = Object.keys(catMap);
+    var vals   = cats.map(function(c){ return catMap[c]; });
+    var palette = ['#C9A84C','#4A9ECD','#3DAA6A','#9B6CD8','#E05C7A','#E07B3A','#7AC0E0','#AAD86C','#D8AA6C'];
+
+    var pieCtx = document.getElementById('pieChart').getContext('2d');
+    if (pieChartInst) pieChartInst.destroy();
+
+    if (cats.length === 0) {
+        pieCtx.clearRect(0, 0, pieCtx.canvas.width, pieCtx.canvas.height);
+        return;
+    }
+
+    pieChartInst = new Chart(pieCtx, {
+        type: 'doughnut',
+        data: {
+            labels: cats,
+            datasets: [{
+                data: vals,
+                backgroundColor: cats.map(function(_,i){ return palette[i % palette.length]; }),
+                borderColor: cardBg,
+                borderWidth: 3,
+                hoverOffset: 6
+            }]
+        },
+        options: {
+            responsive: true,
+            plugins: {
+                legend: {
+                    position: 'bottom',
+                    labels: { color: textMuted, font: { size: 11 }, padding: 12, boxWidth: 12 }
+                },
+                tooltip: {
+                    callbacks: {
+                        label: function(ctx) {
+                            var total = ctx.dataset.data.reduce(function(a,b){return a+b;},0);
+                            var pct = Math.round(ctx.raw / total * 100);
+                            return ctx.label + ': R' + ctx.raw.toLocaleString('en-ZA') + ' (' + pct + '%)';
+                        }
+                    }
+                }
+            }
+        }
+    });
+}
+
+function escH(s) {
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function addPageTransaction() {
+    var desc = document.getElementById('txDesc').value.trim();
+    var amt  = parseFloat(document.getElementById('txAmt').value);
+    if (!desc || isNaN(amt) || amt <= 0) {
+        showToast('Please enter a description and a valid amount.', 'error'); return;
+    }
+    var allTx = loadTx();
+    if (!allTx[currentUser.id]) allTx[currentUser.id] = [];
+    allTx[currentUser.id].push({
+        id:   't_' + Date.now(),
+        desc: desc, amt: amt,
+        type: document.getElementById('txType').value,
+        cat:  document.getElementById('txCat').value,
+        date: new Date().toLocaleDateString('en-ZA', { day:'2-digit', month:'short', year:'numeric' })
+    });
+    saveTx(allTx);
+    document.getElementById('txDesc').value = '';
+    document.getElementById('txAmt').value  = '';
+    renderBudgetPage();
+    showToast('Transaction added!', 'success');
+}
+
+function deleteTx(id) {
+    if (!confirm('Remove this transaction?')) return;
+    var allTx = loadTx();
+    allTx[currentUser.id] = allTx[currentUser.id].filter(function(t){ return t.id !== id; });
+    saveTx(allTx);
+    renderBudgetPage();
+}
+</script>

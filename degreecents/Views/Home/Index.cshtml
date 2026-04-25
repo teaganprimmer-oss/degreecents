@@ -1,0 +1,480 @@
+@{
+    ViewData["Title"] = "Degree Cents";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* ── How It Works steps ── */
+    .how-grid {
+        display: grid;
+        grid-template-columns: repeat(3,1fr);
+        gap: 2rem;
+        margin-top: 4rem;
+        text-align: left;
+    }
+    .how-step {
+        position: relative;
+        padding: 2rem 1.75rem;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        transition: border-color 0.25s, transform 0.25s;
+    }
+    .how-step:hover { border-color: var(--gold-dim); transform: translateY(-4px); }
+    .how-step-num {
+        font-family: 'Fraunces', serif;
+        font-size: 3rem;
+        font-weight: 900;
+        color: rgba(201,168,76,0.15);
+        line-height: 1;
+        margin-bottom: 0.75rem;
+    }
+    .how-step h3 { font-size: 1rem; font-weight: 700; color: var(--gold); margin-bottom: 0.6rem; }
+    .how-step p  { font-size: 0.86rem; color: var(--text-muted); line-height: 1.65; }
+
+    /* ── Feature detail rows ── */
+    .feature-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 4rem;
+        align-items: center;
+        padding: 5rem 8%;
+        border-bottom: 1px solid var(--border);
+    }
+    .feature-row:last-of-type { border-bottom: none; }
+    .feature-row.reverse { direction: rtl; }
+    .feature-row.reverse > * { direction: ltr; }
+
+    .feature-detail-label {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--gold);
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+    }
+    .feature-detail-title {
+        font-family: 'Fraunces', serif;
+        font-size: 2rem;
+        font-weight: 700;
+        line-height: 1.25;
+        margin-bottom: 1rem;
+    }
+    .feature-detail-body {
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        line-height: 1.75;
+        margin-bottom: 1.5rem;
+    }
+    .feature-bullet {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.6rem;
+        font-size: 0.87rem;
+        color: var(--text-muted);
+        margin-bottom: 0.6rem;
+    }
+    .feature-bullet::before {
+        content: '';
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--gold);
+        flex-shrink: 0;
+        margin-top: 0.45rem;
+    }
+
+    .feature-visual {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius-lg);
+        padding: 2rem;
+        min-height: 260px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 1rem;
+        box-shadow:none;
+    }
+    .fv-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.75rem 1rem;
+        background: var(--card2);
+        border-radius: 10px;
+        font-size: 0.84rem;
+    }
+    .fv-label { color: var(--text-muted); }
+    .fv-val   { font-weight: 700; }
+    .fv-bar-wrap { height: 6px; background: var(--border); border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .fv-bar-fill { height: 100%; background: var(--gold); border-radius: 99px; }
+
+    /* ── CTA bottom banner ── */
+    .cta-banner {
+        padding: 6rem 8%;
+        text-align: center;
+        background: linear-gradient(135deg, rgba(201,168,76,0.06) 0%, transparent 60%);
+        border-top: 1px solid var(--border);
+    }
+    .cta-banner h2 { font-family: 'Fraunces',serif; font-size: 2.5rem; font-weight: 700; margin-bottom: 1rem; }
+    .cta-banner p  { color: var(--text-muted); font-size: 0.98rem; max-width: 500px; margin: 0 auto 2rem; line-height: 1.7; }
+
+    @@media(max-width:900px) {
+        .how-grid { grid-template-columns: 1fr; }
+        .feature-row { grid-template-columns: 1fr; gap: 2rem; padding: 3rem 5%; }
+        .feature-row.reverse { direction: ltr; }
+    }
+</style>
+
+<!-- ══ HERO ══ -->
+<section class="hero">
+    <div class="hero-inner">
+        <div class="fade-up">
+            <div class="hero-eyebrow">For South African University Students</div>
+            <h1 class="hero-title">
+                Student finances,<br>
+                <span class="accent">under control</span>
+            </h1>
+            <p class="hero-subtitle">
+                Track your money, understand your credit score, and build the financial habits that matter — starting from your first year.
+            </p>
+            <div class="hero-cta">
+                <a href="/Account/Register" class="btn btn-primary" id="cta-main">Get Started — It's Free</a>
+                <a href="#how" class="btn btn-outline">See How It Works</a>
+            </div>
+            <p class="hero-note">University of Pretoria</p>
+        </div>
+
+        <div class="fade-up delay-2" style="display:flex;justify-content:center;">
+            <div class="phone-mockup">
+                <div class="phone-notch"></div>
+                <div class="phone-screen">
+                    <div class="phone-header">
+                        <span>Degree <span style="color:var(--gold)">Cents</span></span>
+                        <span style="font-size:0.7rem;color:var(--text-muted)">Overview</span>
+                    </div>
+                    <div class="phone-balance">
+                        <div class="phone-balance-label">Available Balance</div>
+                        <div class="phone-balance-amount">R 4,280</div>
+                        <div style="font-size:0.65rem;color:var(--success);margin-top:2px;">R 320 up from last month</div>
+                    </div>
+                    <div class="phone-mini-cards">
+                        <div class="phone-mini-card">
+                            <div class="phone-mini-label">Monthly Income</div>
+                            <div class="phone-mini-val text-success">R 6,500</div>
+                        </div>
+                        <div class="phone-mini-card">
+                            <div class="phone-mini-label">Spent This Month</div>
+                            <div class="phone-mini-val text-danger">R 2,220</div>
+                        </div>
+                    </div>
+                    <div class="phone-credit">
+                        <div class="phone-credit-score">684</div>
+                        <div class="phone-credit-info">
+                            <p>Credit Score</p>
+                            <p>Good — Building</p>
+                        </div>
+                    </div>
+                    <div class="phone-ai-tip">
+                        <strong>Tip:</strong> Saving R 500 more this month could increase your credit score.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══ FEATURE HIGHLIGHTS STRIP ══ -->
+<section class="section" style="padding-top:3rem;padding-bottom:0;">
+    <div class="container">
+        <div class="features-grid" style="margin-top:0;">
+            <div class="feature-card" style="border-top:3px solid var(--gold);">
+                <span class="feature-icon">📊</span>
+                <h3 style="color:var(--gold);">Smart Budget Tracking</h3>
+                <p>Log income and expenses, see colour-coded breakdowns, and watch your balance update in real time — across all your devices.</p>
+            </div>
+            <div class="feature-card" style="border-top:3px solid var(--accent);">
+                <span class="feature-icon">🤖</span>
+                <h3 style="color:var(--accent);">AI Financial Advisor</h3>
+                <p>Ask any money question. Get answers tailored to South African students — NSFAS, banking fees, student loans, and more.</p>
+            </div>
+            <div class="feature-card" style="border-top:3px solid var(--teal);">
+                <span class="feature-icon">💳</span>
+                <h3 style="color:var(--teal);">Credit Score Education</h3>
+                <p>Understand your simulated SA credit score, learn what affects it, and build strong habits before you need real credit.</p>
+            </div>
+            <div class="feature-card" style="border-top:3px solid var(--success);">
+                <span class="feature-icon">🎯</span>
+                <h3 style="color:var(--success);">Savings Goals</h3>
+                <p>Set goals — laptop, trip, driver's licence — and track progress with visual bars. Every deposit comes out of your live budget.</p>
+            </div>
+            <div class="feature-card" style="border-top:3px solid var(--coral);">
+                <span class="feature-icon">📚</span>
+                <h3 style="color:var(--coral);">Financial Literacy Hub</h3>
+                <p>Eight modules covering credit, tax, investing and banking — written for SA students, not recycled US content.</p>
+            </div>
+            <div class="feature-card" style="border-top:3px solid var(--info);">
+                <span class="feature-icon">🎨</span>
+                <h3 style="color:var(--info);">Fully Customisable</h3>
+                <p>Switch between light and dark mode. Adjust font size and colour theme to suit your preference.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══ HOW IT WORKS ══ -->
+<section class="section" id="how">
+    <div class="container">
+        <div class="section-label">How It Works</div>
+        <h2 class="section-title">Three steps to get started</h2>
+        <p class="section-sub">No bank account required. You can start tracking your finances in under two minutes.</p>
+
+        <div class="how-grid">
+            <div class="how-step fade-up">
+                <div class="how-step-num">01</div>
+                <h3>Create Your Account</h3>
+                <p>Sign up with your student email and student number. Tell us your funding type and monthly income so we can personalise your experience from day one.</p>
+            </div>
+            <div class="how-step fade-up delay-1">
+                <div class="how-step-num">02</div>
+                <h3>Link Your Bank (Optional)</h3>
+                <p>Connect FNB, Standard Bank, ABSA, Nedbank, or Capitec via secure read-only open-banking. Or skip this step and log transactions manually — your choice.</p>
+            </div>
+            <div class="how-step fade-up delay-2">
+                <div class="how-step-num">03</div>
+                <h3>Take Control</h3>
+                <p>Set savings goals, track spending, chat with your AI advisor, and work through our financial literacy modules. Graduate with real financial skills.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ══ FEATURE DETAILS ══ -->
+<section id="features">
+
+    <!-- Feature 1: Smart Dashboard -->
+    <div class="feature-row">
+        <div>
+            <div class="feature-detail-label">Smart Dashboard</div>
+            <h2 class="feature-detail-title">Everything in one place</h2>
+            <p class="feature-detail-body">The dashboard shows your income, spending, savings goals, and credit score in a single view. Log a transaction once and every page updates automatically.</p>
+            <div class="feature-bullet">See your available balance and monthly spending in real time</div>
+            <div class="feature-bullet">Colour-coded spending breakdown by category</div>
+            <div class="feature-bullet">Savings goal progress and recent transaction feed</div>
+            <div class="feature-bullet">Daily AI tip personalised to your spending pattern</div>
+        </div>
+        <div class="feature-visual">
+            <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:0.5rem;">Financial Overview</div>
+            <div class="fv-row">
+                <span class="fv-label">Total Balance</span>
+                <span class="fv-val text-gold">R 4,280</span>
+            </div>
+            <div class="fv-row">
+                <div style="flex:1;">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span class="fv-label">Food & Groceries</span><span class="fv-val">R 890</span></div>
+                    <div class="fv-bar-wrap"><div class="fv-bar-fill" style="width:62%"></div></div>
+                </div>
+            </div>
+            <div class="fv-row">
+                <div style="flex:1;">
+                    <div style="display:flex;justify-content:space-between;margin-bottom:4px;"><span class="fv-label">Transport</span><span class="fv-val">R 430</span></div>
+                    <div class="fv-bar-wrap"><div class="fv-bar-fill" style="width:30%"></div></div>
+                </div>
+            </div>
+            <div class="fv-row" style="background:rgba(201,168,76,0.07);border:1px solid var(--gold-dim);">
+                <span style="font-size:0.8rem;color:var(--gold);">Advisor</span>
+                <span style="font-size:0.78rem;color:var(--text-muted);">On track this month</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feature 2: AI Financial Coach -->
+    <div class="feature-row reverse">
+        <div>
+            <div class="feature-detail-label">Financial Advisor</div>
+            <h2 class="feature-detail-title">Ask any money question</h2>
+            <p class="feature-detail-body">The built-in advisor answers questions about budgeting, credit, NSFAS, saving, and student banking. No jargon, no generic American advice — relevant to South Africa.</p>
+            <div class="feature-bullet">Powered by real financial knowledge tailored to SA students</div>
+            <div class="feature-bullet">Analyses your own transactions and goals before responding</div>
+            <div class="feature-bullet">Available 24/7 — no appointment needed</div>
+            <div class="feature-bullet">Plain language answers, no financial jargon</div>
+        </div>
+        <div class="feature-visual" style="background:linear-gradient(135deg,#1C1600,#2A2000);border-color:var(--gold-dim);">
+            <div style="font-size:0.7rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--gold);margin-bottom:0.75rem;">AI Advisor Chat</div>
+            <div style="background:var(--card2);border-radius:10px;padding:0.75rem 1rem;font-size:0.82rem;color:var(--text-muted);margin-bottom:0.5rem;">
+                How do I make my NSFAS allowance last the whole month?
+            </div>
+            <div style="background:rgba(201,168,76,0.1);border:1px solid var(--gold-dim);border-radius:10px;padding:0.75rem 1rem;font-size:0.82rem;color:var(--text);line-height:1.55;">
+                Based on your R 4,500 allowance, try the 50/30/20 rule: R 2,250 on needs, R 1,350 on wants, and R 900 straight into savings on day one...
+            </div>
+            <div style="font-size:0.75rem;color:var(--text-muted);text-align:right;margin-top:0.5rem;">Degree Cents AI · Just now</div>
+        </div>
+    </div>
+
+    <!-- Feature 3: Credit Education -->
+    <div class="feature-row">
+        <div>
+            <div class="feature-detail-label">Credit Score Education</div>
+            <h2 class="feature-detail-title">Know your credit score before you need it</h2>
+            <p class="feature-detail-body">Most students discover they need a credit score only when they are turned down for a lease or phone contract. This section explains how scoring works in South Africa and what you can do about it now.</p>
+            <div class="feature-bullet">Understand TransUnion, Experian, and Compuscan scores</div>
+            <div class="feature-bullet">Learn which everyday actions affect your score (and how much)</div>
+            <div class="feature-bullet">Track your simulated score as your budgeting improves</div>
+            <div class="feature-bullet">Avoid the debt traps that damage scores for years</div>
+        </div>
+        <div class="feature-visual">
+            <div style="text-align:center;padding:1rem 0;">
+                <div style="font-size:3.5rem;font-family:'Fraunces',serif;font-weight:900;color:var(--gold);line-height:1;">684</div>
+                <div style="font-size:0.82rem;color:var(--text-muted);margin:0.4rem 0 1.5rem;">Good — Building</div>
+            </div>
+            <div class="fv-row"><span class="fv-label">Payment History</span><span class="fv-val text-success">Excellent</span></div>
+            <div class="fv-row"><span class="fv-label">Credit Utilisation</span><span class="fv-val" style="color:var(--gold)">Low</span></div>
+            <div class="fv-row"><span class="fv-label">Account Age</span><span class="fv-val text-muted">Building</span></div>
+        </div>
+    </div>
+
+    <!-- Feature 4: Savings Goals -->
+    <div class="feature-row reverse">
+        <div>
+            <div class="feature-detail-label">Savings Goals</div>
+            <h2 class="feature-detail-title">Save toward something specific</h2>
+            <p class="feature-detail-body">Name your goals and set a target amount. Each deposit comes out of your monthly budget so you can see exactly what you have left to spend. Small, consistent amounts add up faster than you expect.</p>
+            <div class="feature-bullet">Set custom goals with target amounts and deadlines</div>
+            <div class="feature-bullet">Visual progress bars to stay motivated</div>
+            <div class="feature-bullet">See how much you need to save per month to hit your target</div>
+            <div class="feature-bullet">Celebrate milestones as you hit them</div>
+        </div>
+        <div class="feature-visual">
+            <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:0.75rem;">Savings Goals</div>
+            <div style="margin-bottom:1rem;">
+                <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:6px;"><span>Driver's Licence</span><span class="text-gold">40%</span></div>
+                <div class="fv-bar-wrap" style="height:8px;"><div class="fv-bar-fill" style="width:40%"></div></div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">R 1,200 of R 3,000</div>
+            </div>
+            <div>
+                <div style="display:flex;justify-content:space-between;font-size:0.84rem;margin-bottom:6px;"><span>Laptop Upgrade</span><span class="text-gold">56%</span></div>
+                <div class="fv-bar-wrap" style="height:8px;"><div class="fv-bar-fill" style="width:56%"></div></div>
+                <div style="font-size:0.75rem;color:var(--text-muted);margin-top:4px;">R 4,500 of R 8,000</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Feature 5: Financial Literacy Hub -->
+    <div class="feature-row">
+        <div>
+            <div class="feature-detail-label">Financial Literacy Hub</div>
+            <h2 class="feature-detail-title">Financial topics they don't teach at school</h2>
+            <p class="feature-detail-body">Eight modules covering credit scores, budgeting, banking, tax, emergency funds, and investing — written for South African students, not adapted from US content.</p>
+            <div class="feature-bullet">Credit scores & how SA's credit bureaus work</div>
+            <div class="feature-bullet">Budgeting methods that work on a student income</div>
+            <div class="feature-bullet">Understanding bank accounts, fees & interest rates</div>
+            <div class="feature-bullet">Tax basics for when you start earning</div>
+            <div class="feature-bullet">Introduction to investing: ETFs, tax-free savings accounts</div>
+            <div class="feature-bullet">Your rights as a consumer in South Africa</div>
+        </div>
+        <div class="feature-visual">
+            <div style="font-size:0.72rem;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);margin-bottom:0.75rem;">Your Progress</div>
+            <div class="fv-row" style="margin-bottom:0.4rem;">
+                <span class="fv-label">Budgeting Basics</span>
+                <span style="font-size:0.75rem;color:var(--gold);font-weight:600;">Read</span>
+            </div>
+            <div class="fv-row" style="margin-bottom:0.4rem;">
+                <span class="fv-label">Credit 101</span>
+                <span style="font-size:0.75rem;color:var(--gold);font-weight:600;">Read</span>
+            </div>
+            <div class="fv-row" style="margin-bottom:0.4rem;">
+                <span class="fv-label">Banking Explained</span>
+                <span style="font-size:0.75rem;color:var(--text-muted);">Unread</span>
+            </div>
+            <div style="margin-top:1rem;">
+                <div style="display:flex;justify-content:space-between;font-size:0.8rem;margin-bottom:5px;"><span style="color:var(--text-muted);">Overall Progress</span><span class="text-gold">25%</span></div>
+                <div class="fv-bar-wrap" style="height:8px;"><div class="fv-bar-fill" style="width:25%"></div></div>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+<!-- ══ BOTTOM CTA ══ -->
+<div class="cta-banner" id="cta-bottom-section">
+    <div class="section-label">Get started</div>
+    <h2>Free to use, no card required</h2>
+    <p>Create an account with your student email and start tracking your finances today.</p>
+    <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+        <a href="/Account/Register" class="btn btn-primary" id="cta-bottom">Create Free Account</a>
+        <a href="/Account/Login" class="btn btn-outline">Sign In</a>
+    </div>
+</div>
+
+<!-- ══ BACK TO TOP ══ -->
+<button id="back-to-top" aria-label="Back to top" title="Back to top">
+    ↑
+</button>
+
+<style>
+    #back-to-top {
+        position: fixed;
+        bottom: 2rem;
+        right: 2rem;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        background: var(--gold);
+        color: #000;
+        border: none;
+        font-size: 1.2rem;
+        font-weight: 700;
+        cursor: pointer;
+        box-shadow:none;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0;
+        transform: translateY(12px);
+        transition: opacity 0.3s, transform 0.3s;
+        z-index: 500;
+        pointer-events: none;
+    }
+    #back-to-top.visible {
+        opacity: 1;
+        transform: translateY(0);
+        pointer-events: auto;
+    }
+    #back-to-top:hover {
+        filter: brightness(1.1);
+        transform: translateY(-2px);
+    }
+    @@media (max-width: 768px) {
+        #back-to-top { bottom: 5rem; right: 1rem; width: 42px; height: 42px; font-size: 1rem; }
+    }
+</style>
+
+<script>
+    /* Log out any existing session when landing on the home page.
+       sessionStorage flag means this only fires once per browser tab/window open,
+       not on every back-navigation to home within the same session. */
+    (function() {
+        if (!sessionStorage.getItem('dc_visited')) {
+            localStorage.removeItem('dc_currentUser');
+            sessionStorage.setItem('dc_visited', '1');
+        }
+    })();
+
+    document.addEventListener('DOMContentLoaded', () => {
+        // Back to top button
+        var btn = document.getElementById('back-to-top');
+        if (btn) {
+            window.addEventListener('scroll', function() {
+                if (window.scrollY > 400) {
+                    btn.classList.add('visible');
+                } else {
+                    btn.classList.remove('visible');
+                }
+            });
+            btn.addEventListener('click', function() {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            });
+        }
+    });
+</script>

@@ -1,0 +1,518 @@
+@{
+    ViewData["Title"] = "AI Advisor";
+    ViewBag.ActivePage = "Advisor";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .sidebar, .sidebar-section { overflow: visible !important; }
+    .sidebar-link { position: relative !important; overflow: visible !important; }
+
+    /* ── Page title ── */
+    .adv-title { font-family:'Fraunces',serif; font-size:1.55rem; font-weight:700; margin:0 0 0.25rem; }
+    .adv-subtitle { font-size:0.83rem; color:var(--text-muted); margin:0; }
+
+    /* ── Stat strip ── */
+    .stat-strip {
+        display: grid;
+        grid-template-columns: repeat(4,1fr);
+        gap: 0.85rem;
+        margin: 1.25rem 0 1.5rem;
+    }
+    .stat-tile {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 10px;
+        padding: 0.9rem 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.7rem;
+        overflow: hidden;
+    }
+    .stat-tile-icon {
+        font-size: 1.3rem;
+        width: 2rem;
+        flex-shrink: 0;
+        text-align: center;
+    }
+    .stat-tile-body { min-width: 0; flex: 1; }
+    .stat-tile-val {
+        font-family: 'Fraunces', serif;
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: var(--gold);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        line-height: 1.2;
+    }
+    .stat-tile-lbl {
+        font-size: 0.67rem;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        margin-top: 0.15rem;
+        white-space: nowrap;
+    }
+
+    /* ── Two-col body ── */
+    .adv-cols {
+        display: grid;
+        grid-template-columns: 230px 1fr;
+        gap: 1.25rem;
+        align-items: start;
+    }
+
+    /* ── Topic buttons ── */
+    .topics-card { padding: 1rem; }
+    .topics-label {
+        font-size: 0.67rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+        margin-bottom: 0.75rem;
+    }
+    .t-btn {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.5rem;
+        width: 100%;
+        text-align: left;
+        background: none;
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 0.6rem 0.75rem;
+        font-size: 0.81rem;
+        font-weight: 500;
+        color: var(--text);
+        cursor: pointer;
+        transition: all 0.15s;
+        font-family: var(--body-font);
+    }
+    .t-btn:last-child { margin-bottom: 0; }
+    .t-btn:hover {
+        border-color: var(--gold);
+        background: var(--gold-subtle);
+        color: var(--gold);
+        transform: translateX(2px);
+    }
+    .t-btn-icon { font-size: 0.95rem; flex-shrink: 0; margin-top: 0.05rem; }
+
+    /* ── Chat card ── */
+    .chat-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        display: flex;
+        flex-direction: column;
+        height: 500px;
+    }
+    .chat-head {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.8rem 1rem;
+        border-bottom: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+    .online-dot {
+        width: 8px; height: 8px;
+        background: var(--success);
+        border-radius: 50%;
+        box-shadow:none;
+        flex-shrink: 0;
+    }
+    .chat-head-title { font-size: 0.84rem; font-weight: 600; }
+    .chat-head-sub   { font-size: 0.73rem; color: var(--text-muted); margin-left: auto; }
+
+    .chat-body {
+        flex: 1;
+        overflow-y: auto;
+        padding: 1rem;
+        display: flex;
+        flex-direction: column;
+        gap: 0.8rem;
+    }
+    .bubble {
+        max-width: 82%;
+        padding: 0.7rem 0.9rem;
+        border-radius: 12px;
+        font-size: 0.855rem;
+        line-height: 1.65;
+    }
+    .bubble.ai {
+        background: var(--card2);
+        border: 1px solid var(--border);
+        align-self: flex-start;
+        border-bottom-left-radius: 3px;
+    }
+    .bubble.user {
+        background: rgba(201,168,76,0.1);
+        border: 1px solid rgba(201,168,76,0.3);
+        align-self: flex-end;
+        border-bottom-right-radius: 3px;
+    }
+    .bubble-from {
+        font-size: 0.64rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        color: var(--gold);
+        margin-bottom: 0.3rem;
+    }
+    .bubble-from.you { color: var(--text-muted); }
+
+    .chat-foot {
+        display: flex;
+        gap: 0.6rem;
+        padding: 0.8rem;
+        border-top: 1px solid var(--border);
+        flex-shrink: 0;
+    }
+    .chat-foot .form-control { flex: 1; }
+
+    /* ── Typing dots ── */
+    .dot { display:inline-block; width:5px; height:5px; background:var(--text-muted); border-radius:50%; margin-right:2px; animation:db 1.2s infinite; }
+    .dot:nth-child(2){animation-delay:.2s}
+    .dot:nth-child(3){animation-delay:.4s}
+    @@keyframes db{0%,80%,100%{transform:translateY(0);opacity:.4}40%{transform:translateY(-5px);opacity:1}}
+
+    @@media(max-width:860px){
+        .adv-cols { grid-template-columns: 1fr; }
+        .chat-card { height: 380px; }
+        .stat-strip { grid-template-columns: 1fr 1fr; }
+    }
+
+    @@media (max-width: 768px) {
+        .adv-title { font-size: 1.25rem !important; }
+        .stat-strip { grid-template-columns: 1fr 1fr !important; gap: 0.6rem !important; }
+        .stat-tile { padding: 0.7rem 0.75rem !important; }
+        .stat-tile-val { font-size: 0.95rem !important; }
+        .adv-cols { grid-template-columns: 1fr !important; gap: 0.85rem !important; }
+        .topics-card { padding: 0.85rem !important; }
+        .topics-label { font-size: 0.62rem !important; }
+        .t-btn { font-size: 0.78rem !important; padding: 0.45rem 0.6rem !important; gap: 0.4rem !important; }
+        .chat-card { height: 350px !important; border-radius: 12px !important; }
+        .bubble { font-size: 0.82rem !important; max-width: 90% !important; }
+        .chat-foot { padding: 0.6rem !important; gap: 0.4rem !important; }
+        .chat-foot .form-control { font-size: 0.82rem !important; }
+        .chat-foot .btn { padding: 0.5rem 0.85rem !important; font-size: 0.82rem !important; }
+    }
+</style>
+
+<div class="app-layout">
+    @await Html.PartialAsync("_Sidebar")
+    <div class="main-content">
+
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem;">
+            <div>
+                <h1 class="adv-title">Financial Advisor</h1>
+                <p class="adv-subtitle">Ask about budgeting, saving, credit or managing your money as a student</p>
+            </div>
+            
+        </div>
+
+        <!-- Stat strip -->
+        <div class="stat-strip">
+            <div class="stat-tile">
+                <div class="stat-tile-icon"></div>
+                <div class="stat-tile-body">
+                    <div class="stat-tile-val" id="adv-credit">--</div>
+                    <div class="stat-tile-lbl">Credit Score</div>
+                </div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-tile-icon"></div>
+                <div class="stat-tile-body">
+                    <div class="stat-tile-val" id="adv-balance">R&nbsp;0</div>
+                    <div class="stat-tile-lbl">Balance</div>
+                </div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-tile-icon"></div>
+                <div class="stat-tile-body">
+                    <div class="stat-tile-val" id="adv-usage">0%</div>
+                    <div class="stat-tile-lbl">Budget Used</div>
+                </div>
+            </div>
+            <div class="stat-tile">
+                <div class="stat-tile-icon"></div>
+                <div class="stat-tile-body">
+                    <div class="stat-tile-val" id="adv-goals">0</div>
+                    <div class="stat-tile-lbl">Goals Active</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Body: topics + chat -->
+        <div class="adv-cols">
+
+            <!-- Topics -->
+            <div class="card topics-card">
+                <div class="topics-label">Topics</div>
+                <button class="t-btn" onclick="ask('How can I improve my credit score faster?')">Improve my credit score</button>
+                <button class="t-btn" onclick="ask('How do I budget for food?')">Food budgeting</button>
+                <button class="t-btn" onclick="ask('How do I start saving on a student budget?')">Saving as a student</button>
+                <button class="t-btn" onclick="ask('What is the 50/30/20 rule?')">The 50/30/20 rule</button>
+                <button class="t-btn" onclick="ask('What is NSFAS and how does it affect my budget?')">NSFAS &amp; my budget</button>
+                <button class="t-btn" onclick="ask('What is my savings progress?')">My savings progress</button>
+            </div>
+
+            <!-- Chat -->
+            <div class="chat-card">
+                <div class="chat-head">
+                    <span class="chat-head-title">Financial Advisor</span>
+                    <span class="chat-head-sub">Tap a topic or type below</span>
+                </div>
+                <div class="chat-body" id="chatBody">
+                    <div class="bubble ai">
+                        <div class="bubble-from">Degree Cents AI</div>
+                        Hi <strong id="greet-name">there</strong>. Your credit score is currently <strong style="color:var(--gold)" id="greet-score">--</strong>. Use the topics on the left or type a question below.
+                    </div>
+                </div>
+                <div class="chat-foot">
+                    <input class="form-control" id="chatInput" placeholder="Ask me anything..." onkeydown="if(event.key==='Enter')sendMsg()" />
+                    <button class="btn btn-primary" onclick="sendMsg()">Send</button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+var chatHistory = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    if (!currentUser) { window.location.href = '/Account/Login'; return; }
+
+    document.getElementById('greet-name').textContent  = currentUser.name ? currentUser.name.split(' ')[0] : 'there';
+    document.getElementById('greet-score').textContent = currentUser.creditScore || 450;
+    document.getElementById('adv-credit').textContent  = currentUser.creditScore || 450;
+
+    var txs    = loadTx()[currentUser.id] || [];
+    var income = txs.filter(function(t){return t.type==='income';}).reduce(function(s,t){return s+t.amt;},0) || currentUser.income || 0;
+    var spent  = txs.filter(function(t){return t.type==='expense';}).reduce(function(s,t){return s+t.amt;},0);
+    document.getElementById('adv-balance').textContent = 'R ' + (income-spent).toLocaleString('en-ZA');
+    document.getElementById('adv-usage').textContent   = income > 0 ? Math.round(spent/income*100)+'%' : '0%';
+    document.getElementById('adv-goals').textContent   = (loadGoals()[currentUser.id]||[]).length;
+});
+
+function sendMsg() {
+    var inp = document.getElementById('chatInput');
+    var msg = inp.value.trim();
+    if (!msg) return;
+    inp.value = '';
+
+    addBubble(msg, 'user');
+    chatHistory.push(msg);
+
+    // Brief typing delay for realism
+    var tid = 'ty' + Date.now();
+    document.getElementById('chatBody').insertAdjacentHTML('beforeend',
+        '<div class="bubble ai" id="' + tid + '"><span class="dot"></span><span class="dot"></span><span class="dot"></span></div>');
+    scroll();
+
+    setTimeout(function() {
+        var el = document.getElementById(tid);
+        if (el) el.remove();
+        var reply = getFallback(msg.toLowerCase());
+        addBubble(reply, 'ai');
+        inp.focus();
+    }, 600 + Math.random() * 500);
+}
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function getFallback(m) {
+    var u = currentUser || {};
+    var txs    = loadTx()[u.id] || [];
+    var income = txs.filter(function(t){return t.type==='income';}).reduce(function(s,t){return s+t.amt;},0) || u.income || 0;
+    var spent  = txs.filter(function(t){return t.type==='expense';}).reduce(function(s,t){return s+t.amt;},0);
+    var bal    = income - spent;
+    var score  = u.creditScore || 450;
+    var name   = u.name ? u.name.split(' ')[0] : 'there';
+    var goals  = loadGoals()[u.id] || [];
+    var pctSpent = income > 0 ? Math.round(spent/income*100) : 0;
+
+    // ── Greetings ──
+    if (m.includes('hi') || m.includes('hello') || m.includes('hey') || m.includes('sup'))
+        return 'Your balance this month is R' + bal.toLocaleString('en-ZA') + '. You have spent R' + spent.toLocaleString('en-ZA') + ' so far. What would you like to know?';
+
+    // ── Balance & spending overview ──
+    if (m.includes('balance') || m.includes('how much') || (m.includes('my') && m.includes('money')))
+        return 'You have R' + bal.toLocaleString('en-ZA') + ' remaining this month. You have spent R' + spent.toLocaleString('en-ZA') +
+            ' which is ' + pctSpent + '% of your income. ' +
+            (pctSpent < 50 ? 'Great discipline — you are well within budget.' :
+             pctSpent < 80 ? 'You are tracking okay, but keep an eye on spending for the rest of the month.' :
+             'You are close to your limit. Avoid non-essential spending until next month.');
+
+    // ── Savings goals ──
+    if (m.includes('goal') || m.includes('saving') || m.includes('save'))
+        return pick([
+            'Even saving R100 a week adds up to R5,200 by year end. Set a named goal in the Goals page — having a specific target makes saving far more effective than a vague intention.',
+            'The golden rule: move money to your savings goal on the same day your income arrives, before you spend anything. What you do not see, you do not spend.',
+            goals.length > 0
+                ? 'You currently have ' + goals.length + ' savings goal' + (goals.length > 1 ? 's' : '') + ' active. Keep adding to them consistently — small, regular contributions beat big occasional ones every time.'
+                : 'You have no savings goals set yet. Head to the Goals page and create one — even a R500 emergency fund is a powerful start.',
+            'Name your goals specifically. "Laptop Fund: R8,000" is far more motivating than "Save money". Your brain responds to concrete targets.',
+            'Try to save before you budget, not after. Decide your savings amount first, move it immediately, then live on what remains.'
+        ]);
+
+    // ── Credit score ──
+    if (m.includes('credit') || m.includes('score') || m.includes('transunion') || m.includes('experian'))
+        return pick([
+            'Your current simulated score is ' + score + '. In SA, scores range from 300 to 999. Yours puts you in the ' +
+                (score >= 670 ? 'good range — most lenders will approve you.' : score >= 580 ? 'fair range — you can improve it with consistent habits.' : 'building range — focus on on-time payments and low credit usage.'),
+            'The single most powerful thing you can do for your credit score is pay every account on time, every month — even a R99 phone contract counts. Payment history makes up 35% of your score.',
+            'Keep any credit card or store account balance below 30% of the limit. Using 80% of your limit signals financial stress to lenders even if you pay on time.',
+            'Check the Learn tab for a detailed breakdown of how TransUnion, Experian, Compuscan, and XDS calculate your score differently.',
+            'As a student, the best credit-building path is: get a low-limit store account (Woolworths or Edgars), buy something small, pay the full balance before the due date. Repeat monthly.',
+            'Hard inquiries — when you apply for credit — stay on your record for up to two years. Avoid applying for multiple accounts in a short period, even if rejected.'
+        ]);
+
+    // ── Food & groceries ──
+    if (m.includes('food') || m.includes('groceries') || m.includes('eat') || m.includes('meal'))
+        return pick([
+            'Cook in bulk on Sundays — a R80 pot of lentils, rice, and frozen veg can cover lunch and dinner for the whole week. Add Checkers Xtra Savings and PnP Smart Shopper to your phone for discounts.',
+            'Set a hard weekly food limit of R350-R400 and track every purchase. Buying food daily from campus vendors typically costs 3x more than cooking the same meal at home.',
+            'Eggs, tinned fish, lentils, and rice are the most cost-effective proteins for students. A R60 grocery run built around these covers 5-6 meals easily.',
+            'Frozen vegetables are just as nutritious as fresh and half the price. Check Aldi or Shoprite for the best value — not always Pick n Pay.',
+            'If your campus has a dining hall, a monthly meal plan is almost always cheaper per-meal than buying food outside. Check if yours offers one.',
+            'Avoid buying lunch on campus daily. R50/day on food = R1,100/month. Pack lunch three times a week and you save R660 a month — R7,920 a year.'
+        ]);
+
+    // ── Budgeting method ──
+    if (m.includes('budget') || m.includes('50') || m.includes('rule') || m.includes('plan') || m.includes('method'))
+        return pick([
+            'The 50/30/20 rule: 50% on needs (rent, food, transport), 30% on wants, 20% into savings. On R' + income.toLocaleString('en-ZA') + ' that is R' + Math.round(income*0.5).toLocaleString('en-ZA') + ' needs, R' + Math.round(income*0.3).toLocaleString('en-ZA') + ' wants, R' + Math.round(income*0.2).toLocaleString('en-ZA') + ' savings.',
+            'Zero-based budgeting works well for students: assign every rand a job before the month starts. Income minus all allocated expenses should equal zero — meaning nothing is unaccounted for.',
+            'The envelope method (even digitally): create separate "pots" for food, transport, entertainment, and savings. When a pot is empty, that category is done for the month.',
+            'Track spending weekly, not monthly. Monthly reviews catch problems too late. A 10-minute weekly check in the Budget page keeps you on course.',
+            'Your biggest budget leak is usually the category you do not track. Log everything for one week — you will find it immediately.'
+        ]);
+
+    // ── NSFAS / bursary ──
+    if (m.includes('nsfas') || m.includes('bursary') || m.includes('allowance') || m.includes('funding'))
+        return pick([
+            'Budget your NSFAS allowance the day it arrives — split it into rent, food, transport, and books immediately. What you allocate first, you protect. What you leave unallocated, you spend.',
+            'NSFAS covers tuition, accommodation, and a living allowance. Many students do not realise the living allowance is separate from tuition funding. Log in to myNSFAS to check exactly what your package includes.',
+            'If your NSFAS is delayed, contact your university financial aid office immediately — they often have short-term bursary bridges or emergency loans available for registered students.',
+            'Treat your bursary like a salary, not a windfall. Month-one overspending is the most common student finance mistake — the money feels large until week two.',
+            'If you receive a private bursary, check the terms carefully. Many have academic performance requirements, GPA minimums, or repayment clauses if you do not complete your degree.'
+        ]);
+
+    // ── Transport ──
+    if (m.includes('transport') || m.includes('taxi') || m.includes('bus') || m.includes('uber') || m.includes('travel'))
+        return pick([
+            'Transport is typically the second-biggest student expense. Batch your trips — go to the shop, library, and gym on the same outing instead of making separate trips.',
+            'If your campus has a shuttle service, use it. Monthly passes are almost always cheaper than per-trip taxi fares. Calculate the break-even point for your route.',
+            'Uber is convenient but expensive for daily use. Reserve it for late nights or when safety is a concern. Daily Uber habits can easily cost R1,500-R2,000 extra per month.',
+            'Living closer to campus is often worth paying slightly more rent to eliminate transport costs entirely — do the maths for your situation.'
+        ]);
+
+    // ── Accommodation / rent ──
+    if (m.includes('rent') || m.includes('accommodation') || m.includes('res') || m.includes('room') || m.includes('flat'))
+        return pick([
+            'Accommodation is typically the biggest fixed cost. Living in residence is usually cheaper than private accommodation when you factor in transport, electricity, and Wi-Fi costs.',
+            'If you are in private accommodation, split with at least one flatmate to halve fixed costs. Two people in a R6,000 flat each pay R3,000 — significantly better than R4,500 alone in a smaller room.',
+            'Before signing any lease, check: does the monthly amount include water and electricity? Exclude them and a cheap-looking flat can become very expensive.',
+            'Moving further from campus saves rent but increases transport costs. Calculate the true all-in cost including daily taxis before deciding.'
+        ]);
+
+    // ── Debt ──
+    if (m.includes('debt') || m.includes('loan') || m.includes('owe') || m.includes('borrow') || m.includes('afford'))
+        return pick([
+            'Avoid micro-lenders and "quick cash" services entirely — effective interest rates frequently exceed 60% per year. A R500 loan can become R900 within a few months. Speak to your university financial aid office first if you are struggling.',
+            'If you have multiple debts, try the avalanche method: pay minimums on all, then throw every extra rand at the highest interest rate debt first. It is the mathematically fastest way out.',
+            'The snowball method is psychologically powerful: pay off the smallest debt first regardless of interest rate. Each account you close builds momentum and motivation.',
+            'Student overdrafts and credit cards are tools, not income. If you are using credit to pay for food or rent regularly, that is a signal to speak to financial aid — there may be emergency support available.'
+        ]);
+
+    // ── Tax ──
+    if (m.includes('tax') || m.includes('sars') || m.includes('income tax') || m.includes('return'))
+        return pick([
+            'If you earned less than R95,750 in the 2024/25 tax year, you are below the tax threshold and do not need to file a return. But if tax was deducted by an employer, file anyway — you may get a refund.',
+            'SARS eFiling is free and relatively straightforward for simple income (salary only, no investments). The Learn tab has a full module on tax basics for students.',
+            'Part-time income from tutoring, freelancing, or gigs is taxable once you earn above the threshold. Keep records of what you earn — SARS can request them.',
+            'If you have a student part-time job, your employer should deduct PAYE (Pay As You Earn) automatically. You can check if too much was deducted by filing — excess comes back as a refund.'
+        ]);
+
+    // ── Banking ──
+    if (m.includes('bank') || m.includes('account') || m.includes('fnb') || m.includes('capitec') || m.includes('absa') || m.includes('standard') || m.includes('nedbank'))
+        return pick([
+            'For students, Capitec offers the lowest monthly fees and a straightforward app. Standard Bank and FNB both have dedicated student accounts with reduced fees — compare before opening.',
+            'Always use your bank app to set a daily transaction limit. This limits damage if your card is lost or stolen. R500 or R1,000 is enough for daily needs.',
+            'Set up a separate savings account (even at the same bank) for your savings goals. Keeping savings in your main account makes them invisible and too easy to spend.',
+            'Avoid ATM cash withdrawals where possible — fees add up. Use card tap-to-pay or scan-to-pay at retailers; most charge no fee for card transactions.'
+        ]);
+
+    // ── Emergency fund ──
+    if (m.includes('emergency') || m.includes('backup') || m.includes('rainy') || m.includes('unexpected'))
+        return pick([
+            'An emergency fund is your most important financial tool as a student. Even R500 set aside prevents a single flat tyre or medical visit from derailing your whole month.',
+            'Build your emergency fund before any other savings goal. Aim for one month of expenses first, then three months. Keep it in a savings account, not your main account.',
+            'Students who have no emergency fund are one unexpected expense away from taking on debt. That fund is what keeps small problems from becoming big financial setbacks.'
+        ]);
+
+    // ── Investing ──
+    if (m.includes('invest') || m.includes('shares') || m.includes('stock') || m.includes('etf') || m.includes('tfsa'))
+        return pick([
+            'As a student, focus on your emergency fund and paying down any debt before investing. The guaranteed return of eliminating 20% interest debt beats most investment returns.',
+            'When you are ready to invest, a Tax-Free Savings Account (TFSA) is the best starting point for South Africans — you can invest up to R36,000/year with zero tax on growth.',
+            'Low-cost index ETFs (like Satrix Top 40 or the Ashburton Global 1200) are ideal for beginners. They give broad market exposure with minimal fees and no stock-picking needed.',
+            'Compound interest works best with time. R500/month invested from age 20 grows significantly more than R1,000/month from age 30. Starting small now beats waiting until you earn more.'
+        ]);
+
+    // ── Goals status ──
+    if (m.includes('status') || (m.includes('my') && m.includes('goal')) || m.includes('progress')) {
+        if (goals.length === 0) return 'You have not set any savings goals yet, ' + name + '. Head to the Goals page and create your first one — it is one of the highest-impact habits you can build.';
+        var summary = goals.map(function(g){
+            var pct = Math.min(100, Math.round(g.current/g.target*100));
+            return g.name + ' — R' + g.current.toLocaleString('en-ZA') + ' of R' + g.target.toLocaleString('en-ZA') + ' (' + pct + '% complete)';
+        }).join('. ');
+        return 'Here is your savings progress, ' + name + ': ' + summary + '. ' +
+            (goals.some(function(g){return g.current >= g.target;}) ? 'You have hit a goal — amazing work! Consider adding a new one.' : 'Keep going — consistency beats intensity every time.');
+    }
+
+    // ── Spending analysis ──
+    if (m.includes('spend') || m.includes('spent') || m.includes('expenses') || m.includes('where') || m.includes('category'))
+        return 'You have spent R' + spent.toLocaleString('en-ZA') + ' this month (' + pctSpent + '% of your income). ' +
+            'Head to the Budget page to see your full spending breakdown by category — it is the fastest way to spot where to cut back. ' +
+            (pctSpent > 70 ? 'At ' + pctSpent + '%, you are spending a high proportion of your income. Identifying your biggest category is the first step.' : 'Your spending rate looks manageable.');
+
+    // ── Tips / advice ──
+    if (m.includes('tip') || m.includes('advice') || m.includes('help') || m.includes('suggest') || m.includes('what should'))
+        return pick([
+            'The single most impactful financial habit: log every expense the day you spend it. Within two weeks you will naturally start spending less — the act of recording creates awareness.',
+            'Automate everything you can. Set a recurring transfer to savings on payday. Remove friction from saving and add friction to spending — it works.',
+            'Unsubscribe from store email lists. Marketing drives impulse purchases more than any other factor. Out of sight, genuinely out of mind.',
+            'Cook before you go shopping, never after. Shopping hungry leads to buying expensive convenience food. A full stomach makes better financial decisions.',
+            'Compare your monthly bank statement to your budget at the end of every month. The difference between what you planned and what happened is where your habits live.',
+            'Your biggest financial risk as a student is not investing too little — it is taking on high-interest debt. Protect yourself from that first.'
+        ]);
+
+    // ── Default responses ──
+    return pick([
+        'That is a great question, ' + name + '. The best place to start is the Budget page — logging your income and expenses gives you a clear picture of where you actually stand.',
+        'Financial discipline as a student builds habits that last decades. Even small actions — logging one week of spending, setting one savings goal — compound into major differences.',
+        'You can ask about budgeting, credit scores, NSFAS, saving, or any other student finance topic.',
+        'Track every rand. Save before spending. Build credit carefully. Those three habits separate students who graduate financially ready from those who struggle for years after.',
+        'R' + bal.toLocaleString('en-ZA') + ' remaining this month. Whether that feels like a lot or a little depends on how many days are left and what your biggest upcoming expenses are. Want to talk through it?'
+    ]);
+}
+
+function addBubble(text, role) {
+    var isAi = role === 'ai';
+    document.getElementById('chatBody').insertAdjacentHTML('beforeend',
+        '<div class="bubble ' + role + '">' +
+        '<div class="bubble-from ' + (isAi ? '' : 'you') + '">' + (isAi ? 'Advisor' : 'You') + '</div>' +
+        text.replace(/\n/g, '<br>') +
+        '</div>');
+    scroll();
+}
+
+function scroll() { var b = document.getElementById('chatBody'); b.scrollTop = b.scrollHeight; }
+function ask(q)   { document.getElementById('chatInput').value = q; sendMsg(); }
+</script>

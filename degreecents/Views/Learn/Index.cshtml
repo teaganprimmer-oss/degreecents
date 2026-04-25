@@ -1,0 +1,664 @@
+@{
+    ViewData["Title"] = "Learn";
+    ViewBag.ActivePage = "Learn";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .sidebar, .sidebar-section { overflow: visible !important; }
+    .sidebar-link { position: relative !important; overflow: visible !important; }
+
+    /* Learn page layout */
+    .learn-hero {
+        background: linear-gradient(135deg, #1A1200 0%, #0D0D0D 60%);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 2.5rem;
+        margin-bottom: 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .learn-hero::before {
+        content: '';
+        position: absolute;
+        top: -40px; right: -40px;
+        width: 200px; height: 200px;
+        background: radial-gradient(circle, rgba(201,168,76,0.12) 0%, transparent 70%);
+        pointer-events: none;
+    }
+    .learn-hero h1 {
+        font-family: 'Fraunces', serif;
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    .learn-hero p {
+        color: var(--text-muted);
+        font-size: 0.92rem;
+        max-width: 540px;
+        line-height: 1.65;
+    }
+
+    /* Topic tabs */
+    .topic-tabs {
+        display: flex;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+        margin-bottom: 2rem;
+    }
+    .topic-tab {
+        padding: 0.5rem 1.1rem;
+        border-radius: 99px;
+        border: 1.5px solid var(--border);
+        background: transparent;
+        color: var(--text-muted);
+        font-size: 0.82rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+        font-family: var(--body-font);
+    }
+    .topic-tab:hover, .topic-tab.active {
+        border-color: var(--gold);
+        color: var(--gold);
+        background: rgba(201,168,76,0.07);
+    }
+
+    /* Module cards */
+    .modules-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 1.25rem;
+        margin-bottom: 2rem;
+    }
+    .module-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+        cursor: pointer;
+        transition: all 0.2s ease;
+        position: relative;
+    }
+    .module-card:hover {
+        border-color: var(--gold);
+        transform: translateY(-3px);
+        box-shadow:none;
+    }
+    .module-tag {
+        display: inline-block;
+        font-size: 0.68rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        padding: 0.25rem 0.6rem;
+        border-radius: 4px;
+        margin-bottom: 0.9rem;
+    }
+    .tag-beginner  { background: rgba(0,200,81,0.12);  color: #00C851; }
+    .tag-essential { background: rgba(201,168,76,0.12); color: var(--gold); }
+    .tag-advanced  { background: rgba(99,102,241,0.12); color: #818cf8; }
+    .module-card h3 {
+        font-family: 'Fraunces', serif;
+        font-size: 1.1rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+        color: var(--text);
+    }
+    .module-card p {
+        font-size: 0.83rem;
+        color: var(--text-muted);
+        line-height: 1.6;
+        margin-bottom: 1rem;
+    }
+    .module-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+    }
+    .module-progress-bar {
+        height: 3px;
+        background: var(--border);
+        border-radius: 99px;
+        margin-top: 0.75rem;
+        overflow: hidden;
+    }
+    .module-progress-fill {
+        height: 100%;
+        background: linear-gradient(90deg, var(--gold-dim), var(--gold));
+        border-radius: 99px;
+        transition: width 0.5s ease;
+    }
+
+    /* Detail panel (article) */
+    .learn-detail {
+        display: none;
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 2rem;
+        margin-bottom: 2rem;
+        animation: fadeInUp 0.3s ease;
+    }
+    .learn-detail.open { display: block; }
+    @@keyframes fadeInUp {
+        from { opacity: 0; transform: translateY(10px); }
+        to   { opacity: 1; transform: translateY(0); }
+    }
+    .detail-back {
+        background: none;
+        border: none;
+        color: var(--gold);
+        font-size: 0.83rem;
+        font-weight: 600;
+        cursor: pointer;
+        padding: 0;
+        margin-bottom: 1.5rem;
+        font-family: var(--body-font);
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .detail-back:hover { opacity: 0.75; }
+    .detail-title {
+        font-family: 'Fraunces', serif;
+        font-size: 1.7rem;
+        font-weight: 700;
+        margin-bottom: 0.5rem;
+    }
+    .detail-subtitle {
+        color: var(--text-muted);
+        font-size: 0.87rem;
+        margin-bottom: 1.75rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 1px solid var(--border);
+    }
+    .detail-body h4 {
+        font-family: 'Fraunces', serif;
+        font-size: 1.1rem;
+        color: var(--gold);
+        margin: 1.5rem 0 0.5rem;
+    }
+    .detail-body p {
+        font-size: 0.88rem;
+        color: var(--text-muted);
+        line-height: 1.75;
+        margin-bottom: 0.75rem;
+    }
+    .detail-body strong { color: var(--text); }
+    .info-box {
+        background: rgba(201,168,76,0.06);
+        border: 1px solid var(--gold-dim);
+        border-radius: 10px;
+        padding: 1rem 1.25rem;
+        margin: 1.25rem 0;
+        font-size: 0.85rem;
+        color: var(--text-muted);
+        line-height: 1.65;
+    }
+    .info-box strong { color: var(--gold); }
+    .score-band-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+        font-size: 0.83rem;
+    }
+    .score-band-table th {
+        text-align: left;
+        padding: 0.6rem 0.75rem;
+        background: var(--card2);
+        color: var(--text-muted);
+        font-weight: 600;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+    }
+    .score-band-table td {
+        padding: 0.65rem 0.75rem;
+        border-bottom: 1px solid var(--border);
+        color: var(--text);
+    }
+    .score-band-table tr:last-child td { border-bottom: none; }
+
+    /* Quick-stats strip */
+    .learn-stats {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+    .learn-stat-card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.1rem 1.25rem;
+        text-align: center;
+    }
+    .learn-stat-card .val {
+        font-size: 1.6rem;
+        font-weight: 700;
+        color: var(--gold);
+        font-family: 'Fraunces', serif;
+    }
+    .learn-stat-card .lbl {
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        margin-top: 0.2rem;
+    }
+
+    @@media (max-width: 768px) {
+        .learn-hero { padding: 1.25rem !important; border-radius: 12px !important; }
+        .learn-hero h1 { font-size: 1.25rem !important; }
+        .learn-hero p { font-size: 0.82rem !important; }
+        .learn-stat-cards { grid-template-columns: repeat(3, 1fr) !important; gap: 0.5rem !important; }
+        .learn-stat-card { padding: 0.65rem !important; }
+        .learn-stat-card .val { font-size: 1.3rem !important; }
+        .learn-stat-card .lbl { font-size: 0.62rem !important; }
+        .topic-tabs { gap: 0.3rem !important; flex-wrap: wrap !important; }
+        .topic-tab { font-size: 0.73rem !important; padding: 0.35rem 0.65rem !important; }
+        .modules-grid { grid-template-columns: 1fr !important; gap: 0.65rem !important; }
+        .module-card { padding: 1rem !important; border-radius: 12px !important; }
+        .module-card h3 { font-size: 0.9rem !important; }
+        .module-card p { font-size: 0.8rem !important; }
+        .learn-detail { padding: 1rem !important; border-radius: 12px !important; }
+        .detail-title { font-size: 1.2rem !important; }
+        .score-band-table { font-size: 0.78rem !important; }
+        .info-box { font-size: 0.8rem !important; padding: 0.75rem !important; }
+    }
+</style>
+
+<div class="app-layout">
+    @await Html.PartialAsync("_Sidebar")
+
+    <div class="main-content">
+
+        <!-- Hero banner -->
+        <div class="learn-hero fade-up">
+            <h1>Financial Literacy Hub</h1>
+            <p>
+                Everything a South African university student needs to understand money —
+                credit scores, budgeting, banking, taxes, and more. Work through modules
+                at your own pace and build real-world financial confidence.
+            </p>
+        </div>
+
+        <!-- Progress stats -->
+        <div class="learn-stats fade-up delay-1">
+            <div class="learn-stat-card">
+                <div class="val" id="stat-completed">0</div>
+                <div class="lbl">Modules Read</div>
+            </div>
+            <div class="learn-stat-card">
+                <div class="val">8</div>
+                <div class="lbl">Total Modules</div>
+            </div>
+            <div class="learn-stat-card">
+                <div class="val" id="stat-pct">0%</div>
+                <div class="lbl">Progress</div>
+            </div>
+        </div>
+
+        <div id="learn-grid-view">
+        <!-- Topic filter tabs -->
+        <div class="topic-tabs">
+            <button class="topic-tab active" onclick="filterModules('all', this)">All Topics</button>
+            <button class="topic-tab" onclick="filterModules('credit', this)">Credit &amp; Scores</button>
+            <button class="topic-tab" onclick="filterModules('budgeting', this)">Budgeting</button>
+            <button class="topic-tab" onclick="filterModules('banking', this)">Banking</button>
+            <button class="topic-tab" onclick="filterModules('tax', this)">Tax &amp; Income</button>
+            <button class="topic-tab" onclick="filterModules('savings', this)">Saving &amp; Investing</button>
+        </div>
+        <!-- Module grid -->
+        <div class="modules-grid fade-up delay-1" id="modulesGrid"></div>
+        </div>
+
+        <!-- Article detail panel (shown when a module is opened) -->
+        <div class="learn-detail" id="learnDetail">
+            <button class="detail-back" onclick="closeDetail()">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+                Back to all modules
+            </button>
+            <div id="detailContent"></div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+/* == MODULE DATA == */
+const MODULES = [
+    {
+        id: 'credit-basics',
+        tag: 'essential', tagLabel: 'Essential',
+        topic: 'credit',
+        title: 'What is a Credit Score?',
+        summary: 'Learn what a credit score means in South Africa, why it matters, and how it is calculated by credit bureaus like TransUnion and Experian.',
+        readTime: '5 min read',
+        content: '\n' +
+        '            <h4>What is a Credit Score?</h4>\n' +
+        '            <p>A credit score is a three-digit number — ranging from <strong>300 to 999</strong> in South Africa — that tells lenders how reliably you repay money you owe. Think of it as your financial reputation in number form.</p>\n' +
+        '            <p>The four main credit bureaus in SA are <strong>TransUnion, Experian, Compuscan, and XDS</strong>. Each may show a slightly different number because they weigh different data, but they all paint the same picture.</p>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>Why does this matter for students?</strong> Most students only discover they need a credit score when it is too late — when applying for a first apartment lease, a cellphone contract, or a car loan. Starting to build yours now, even with small, responsible habits, puts you years ahead.</div>\n' +
+        '\n' +
+        '            <h4>Score Bands Explained</h4>\n' +
+        '            <table class="score-band-table">\n' +
+        '                <thead><tr><th>Score Range</th><th>Rating</th><th>What it means</th></tr></thead>\n' +
+        '                <tbody>\n' +
+        '                    <tr><td>781 – 999</td><td style="color:#00C851">Excellent</td><td>Best interest rates, easy approvals</td></tr>\n' +
+        '                    <tr><td>670 – 780</td><td style="color:#33b5e5">Good</td><td>Most lenders will approve you</td></tr>\n' +
+        '                    <tr><td>580 – 669</td><td style="color:var(--gold)">Fair</td><td>Approvals possible, higher rates</td></tr>\n' +
+        '                    <tr><td>480 – 579</td><td style="color:#ff8800">Poor</td><td>Limited options, high interest</td></tr>\n' +
+        '                    <tr><td>300 – 479</td><td style="color:#ff4444">Very Poor</td><td>Likely declined by most lenders</td></tr>\n' +
+        '                </tbody>\n' +
+        '            </table>\n' +
+        '\n' +
+        '            <h4>How is it Calculated?</h4>\n' +
+        '            <p><strong>Payment History (35%)</strong> — Do you pay on time? This is the single biggest factor. Even one missed payment can drop your score significantly.</p>\n' +
+        '            <p><strong>Credit Utilisation (30%)</strong> — How much of your available credit are you using? Staying below 30% is ideal. Using 90% of your credit card limit signals financial stress to lenders.</p>\n' +
+        '            <p><strong>Length of Credit History (15%)</strong> — Older accounts help. This is why keeping your first account open (even if unused) is generally a good idea.</p>\n' +
+        '            <p><strong>Types of Credit (10%)</strong> — Having a mix of credit types (store account, credit card, personal loan) is better than just one.</p>\n' +
+        '            <p><strong>New Credit Inquiries (10%)</strong> — Every time you apply for credit, a "hard inquiry" is logged. Too many in a short period signals desperation and lowers your score.</p>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>Degree Cents tip:</strong> Your behavioral score here is built through consistent budgeting and hitting savings goals — no debt required. This is a safer way to start building your financial profile as a student.</div>\n' +
+        '        \n'
+    },
+    {
+        id: 'credit-build',
+        tag: 'beginner', tagLabel: 'Beginner',
+        topic: 'credit',
+        title: 'How to Build Credit as a Student',
+        summary: 'Practical, low-risk strategies for building a credit history while studying — without falling into debt traps.',
+        readTime: '6 min read',
+        content: '\n' +
+        '            <h4>Starting From Zero</h4>\n' +
+        '            <p>Many students are "credit invisible" — they have no credit record at all, which makes lenders nervous. The solution is to start small and be consistent. You do not need to borrow large amounts to build a good score.</p>\n' +
+        '\n' +
+        '            <h4>Safe Ways to Start</h4>\n' +
+        '            <p><strong>1. Get a store account at Woolworths or Edgars</strong> — These are easier to get approved for than bank credit cards. Buy something small (a pair of socks), pay the full balance immediately, and repeat monthly. This builds a payment history.</p>\n' +
+        '            <p><strong>2. Get a credit card with a low limit</strong> — Capitec, FNB, and Standard Bank all offer student credit cards. Keep spending below 30% of the limit and pay in full every month. Never pay just the minimum — it attracts high interest.</p>\n' +
+        '            <p><strong>3. Avoid micro-lenders and "quick cash" apps</strong> — Services like Wonga, African Bank cash loans, and buy-now-pay-later apps often charge extremely high interest rates and can trap you in a cycle of debt that destroys your score.</p>\n' +
+        '            <p><strong>4. Pay every bill on time</strong> — Cellphone contracts, Netflix accounts linked to your name, and even gym memberships can affect your score if sent to collections. Set payment reminders.</p>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>The 30% rule:</strong> If your credit limit is R2,000, never let your balance exceed R600. Credit bureaus reward people who use credit responsibly, not those who max everything out.</div>\n' +
+        '\n' +
+        '            <h4>What to Avoid</h4>\n' +
+        '            <p><strong>Co-signing loans for friends</strong> — If they miss a payment, it appears on your record as a missed payment, not theirs.</p>\n' +
+        '            <p><strong>Closing old accounts</strong> — This shortens your credit history and can temporarily lower your score.</p>\n' +
+        '            <p><strong>Applying for credit repeatedly</strong> — Each application is a hard inquiry. Space applications at least 6 months apart.</p>\n' +
+        '        \n'
+    },
+    {
+        id: 'budgeting-101',
+        tag: 'beginner', tagLabel: 'Beginner',
+        topic: 'budgeting',
+        title: 'Budgeting 101 for University Students',
+        summary: 'A practical guide to managing your monthly income — whether NSFAS, a bursary, or a part-time salary — using the 50/30/20 rule.',
+        readTime: '7 min read',
+        content: '\n' +
+        '            <h4>Why Budget?</h4>\n' +
+        '            <p>Most students run out of money before the month ends not because they earn too little, but because they spend without tracking. A budget is not a restriction — it is a spending plan that keeps you in control.</p>\n' +
+        '\n' +
+        '            <h4>The 50/30/20 Rule</h4>\n' +
+        '            <p>This is the most widely recommended starting framework:</p>\n' +
+        '            <p><strong>50% — Needs:</strong> Rent, food, transport, textbooks, electricity. Things you cannot survive without.</p>\n' +
+        '            <p><strong>30% — Wants:</strong> Eating out, subscriptions (Netflix, Spotify), clothing beyond basics, social events.</p>\n' +
+        '            <p><strong>20% — Savings &amp; Goals:</strong> Emergency fund, savings goals, paying off any debt.</p>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>NSFAS example:</strong> If you receive R1,500/month in allowance, that is roughly R750 for needs, R450 for wants, and R300 to save. Saving R300/month for 12 months = R3,600 — enough for a laptop repair, textbooks, or an emergency.</div>\n' +
+        '\n' +
+        '            <h4>Student-Specific Budget Categories</h4>\n' +
+        '            <p><strong>Food:</strong> Cooking in bulk is far cheaper than buying daily. A R50 bag of rice, lentils, and tinned tomatoes feeds you for a week. Use the Checkers Xtra Savings card and PnP Smart Shopper for extra discounts.</p>\n' +
+        '            <p><strong>Transport:</strong> Bus and taxi routes are significantly cheaper than Uber. If you live on campus, walk when possible.</p>\n' +
+        '            <p><strong>Data &amp; Airtime:</strong> Look at monthly data bundles rather than buying ad hoc — they are almost always cheaper per GB.</p>\n' +
+        '            <p><strong>Subscriptions:</strong> Share streaming accounts where possible. Audit your subscriptions quarterly — many students forget they are paying for services they no longer use.</p>\n' +
+        '\n' +
+        '            <h4>Tracking Your Spending</h4>\n' +
+        '            <p>Use the Transactions page in Degree Cents to log every income and expense. You cannot improve what you do not measure. Reviewing your spending every Sunday evening takes 5 minutes and changes your habits over time.</p>\n' +
+        '        \n'
+    },
+    {
+        id: 'banking-basics',
+        tag: 'beginner', tagLabel: 'Beginner',
+        topic: 'banking',
+        title: 'Understanding Your Bank Account',
+        summary: 'The difference between cheque, savings, and student accounts — and which SA bank offers the best deal for students.',
+        readTime: '5 min read',
+        content: '\n' +
+        '            <h4>Types of Bank Accounts</h4>\n' +
+        '            <p><strong>Cheque Account (Current Account):</strong> Your main everyday account. Comes with a debit card. Allows you to make payments, set debit orders, and get an overdraft. Best for day-to-day spending.</p>\n' +
+        '            <p><strong>Savings Account:</strong> Designed to hold money you are not actively spending. Usually earns interest. Some have restrictions on how many times you can withdraw per month.</p>\n' +
+        '            <p><strong>Student Account:</strong> A reduced-fee or free cheque account designed for students with valid student cards. Usually has no monthly fee and limited free transactions.</p>\n' +
+        '\n' +
+        '            <h4>Comparing SA Student Accounts (2026)</h4>\n' +
+        '            <table class="score-band-table">\n' +
+        '                <thead><tr><th>Bank</th><th>Monthly Fee</th><th>Key Perk</th></tr></thead>\n' +
+        '                <tbody>\n' +
+        '                    <tr><td>Capitec Global One</td><td>R7/month</td><td>High interest on savings, simple app</td></tr>\n' +
+        '                    <tr><td>FNB Student Cheque</td><td>R0</td><td>eBucks rewards, good app</td></tr>\n' +
+        '                    <tr><td>Standard Bank Student</td><td>R0</td><td>UCount rewards, strong branch network</td></tr>\n' +
+        '                    <tr><td>ABSA Student</td><td>R0</td><td>Cashback on purchases</td></tr>\n' +
+        '                    <tr><td>Nedbank Unlocked.Me</td><td>R0</td><td>Lifestyle perks, campus presence</td></tr>\n' +
+        '                </tbody>\n' +
+        '            </table>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>Our recommendation:</strong> Capitec or FNB Student are excellent starting points. Capitec\'s simplicity is ideal if you are new to banking. FNB is worth it if you want rewards points that add up over time.</div>\n' +
+        '\n' +
+        '            <h4>Fees to Watch Out For</h4>\n' +
+        '            <p><strong>ATM withdrawal fees:</strong> Withdrawing cash at another bank\'s ATM costs R8–R12 per transaction. Always use your own bank\'s ATM or get cashback at a till.</p>\n' +
+        '            <p><strong>Insufficient funds fees:</strong> If a debit order bounces because you have no money, banks charge you R50–R150 as a penalty. Budget for debit orders to avoid this.</p>\n' +
+        '            <p><strong>Notification fees:</strong> Some banks charge for SMS transaction notifications. Check your settings and switch to in-app notifications to save money.</p>\n' +
+        '        \n'
+    },
+    {
+        id: 'tax-intro',
+        tag: 'essential', tagLabel: 'Essential',
+        topic: 'tax',
+        title: 'Tax Basics for Students &amp; First-Time Workers',
+        summary: 'What SARS is, when you need to file a tax return, and what the tax threshold means for students with part-time income.',
+        readTime: '6 min read',
+        content: '\n' +
+        '            <h4>What is SARS?</h4>\n' +
+        '            <p>The South African Revenue Service (SARS) is the government body responsible for collecting taxes. If you earn income in South Africa — from a part-time job, freelance work, or tutoring — SARS may be interested in your earnings.</p>\n' +
+        '\n' +
+        '            <h4>Do Students Pay Tax?</h4>\n' +
+        '            <p>Only if your annual income exceeds the tax threshold. For the 2025/2026 tax year, the threshold is <strong>R95,750 per year</strong> (about R7,979 per month). If you earn less than this, you owe no income tax.</p>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>NSFAS, bursaries, and scholarships</strong> are generally not considered taxable income, as long as they are used for legitimate study expenses (tuition, accommodation, books). However, if a bursary includes a "living allowance" component, that portion may be partially taxable. Ask your financial aid office for clarity.</div>\n' +
+        '\n' +
+        '            <h4>Part-Time Jobs &amp; Tax</h4>\n' +
+        '            <p>If you work part-time and your employer deducts PAYE (Pay As You Earn) from your salary, they are paying tax on your behalf. At the end of the tax year (February), you may be eligible for a <strong>tax refund</strong> if your total income was below the threshold.</p>\n' +
+        '            <p>To claim your refund, you need to register on <strong>SARS eFiling</strong> (efiling.sars.gov.za) and submit a return. It is free and straightforward for most students.</p>\n' +
+        '\n' +
+        '            <h4>Freelance &amp; Side-Hustle Income</h4>\n' +
+        '            <p>If you earn money tutoring, designing, coding, or selling goods, this is taxable income. Keep records of what you earn and spend on your business. If you earn over the threshold, you must register as a provisional taxpayer and submit returns twice a year.</p>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>Tip:</strong> Open a separate bank account for freelance income. It makes calculating your earnings and expenses much easier at tax time.</div>\n' +
+        '        \n'
+    },
+    {
+        id: 'emergency-fund',
+        tag: 'essential', tagLabel: 'Essential',
+        topic: 'savings',
+        title: 'Building an Emergency Fund',
+        summary: 'Why every student needs at least one month of expenses saved — and how to build that buffer on a tight budget.',
+        readTime: '4 min read',
+        content: '\n' +
+        '            <h4>What is an Emergency Fund?</h4>\n' +
+        '            <p>An emergency fund is money you set aside specifically for unexpected expenses — a broken laptop, a medical bill, an urgent trip home, or a month where your NSFAS payment is delayed. It is your financial safety net.</p>\n' +
+        '\n' +
+        '            <h4>How Much Do You Need?</h4>\n' +
+        '            <p>The conventional wisdom is 3–6 months of expenses. For a student, even <strong>one month of essential expenses</strong> (rent, food, transport) is a meaningful and realistic starting goal.</p>\n' +
+        '            <p>Example: If your monthly essentials total R2,000, your first emergency fund target is R2,000. That is it. Once you hit it, aim for R4,000.</p>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>Where to keep it:</strong> In a separate savings account, not your everyday account. Capitec and Standard Bank both offer savings pockets with better interest rates. The separation makes it psychologically harder to spend impulsively.</div>\n' +
+        '\n' +
+        '            <h4>How to Build It on a Student Budget</h4>\n' +
+        '            <p><strong>Save first, spend what remains.</strong> As soon as income arrives, move your savings amount immediately — before spending on anything else. Even R100/month adds up to R1,200/year.</p>\n' +
+        '            <p><strong>Automate it.</strong> Set up a recurring transfer on payday so you never have to think about it. Savings that require willpower are savings that get skipped.</p>\n' +
+        '            <p><strong>Use windfalls.</strong> Birthday money, tax refunds, and unexpected income should go 50% to savings and 50% to whatever you want. This accelerates your fund without feeling like deprivation.</p>\n' +
+        '\n' +
+        '            <h4>When Can You Use It?</h4>\n' +
+        '            <p>Only for genuine emergencies — things that are unexpected, necessary, and urgent. Wanting new shoes is not an emergency. A broken laptop needed for exams is.</p>\n' +
+        '            <p>If you use it, rebuild it before moving to other financial goals.</p>\n' +
+        '        \n'
+    },
+    {
+        id: 'investing-intro',
+        tag: 'advanced', tagLabel: 'Advanced',
+        topic: 'savings',
+        title: 'Introduction to Investing for Students',
+        summary: 'The basics of how money can grow over time — compound interest, unit trusts, ETFs, and how to start with as little as R500.',
+        readTime: '8 min read',
+        content: '\n' +
+        '            <h4>Why Start Investing as a Student?</h4>\n' +
+        '            <p>Compound interest is often called the eighth wonder of the world. The earlier you start, the more time your money has to grow. R500 invested at age 20 is worth far more than R500 invested at age 30, even if the interest rate is the same.</p>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>Compound interest example:</strong> R1,000 invested at 10% per year becomes R1,100 after year 1, R1,210 after year 2, R1,331 after year 3 — and so on. You earn interest on your interest. Over 30 years, that R1,000 becomes R17,449 without ever adding another cent.</div>\n' +
+        '\n' +
+        '            <h4>Investment Options Available in SA</h4>\n' +
+        '            <p><strong>Tax-Free Savings Account (TFSA):</strong> The best starting point for most students. You can invest up to R36,000 per year (R500,000 lifetime) and all growth and withdrawals are completely tax-free. Available at most SA banks and platforms like Easy Equities.</p>\n' +
+        '            <p><strong>ETFs (Exchange-Traded Funds):</strong> A single investment that holds a basket of shares. Buying a JSE Top 40 ETF, for example, means you own a small piece of the 40 largest companies in South Africa. Low fees, diversified, and easy to understand.</p>\n' +
+        '            <p><strong>Unit Trusts:</strong> Professionally managed funds. Slightly higher fees than ETFs but useful if you prefer someone else making the investment decisions.</p>\n' +
+        '            <p><strong>Stokvels:</strong> A traditional SA savings club where members contribute monthly and take turns receiving the lump sum. A great way to save socially, though returns depend entirely on the group\'s discipline.</p>\n' +
+        '\n' +
+        '            <h4>Getting Started</h4>\n' +
+        '            <p><strong>Easy Equities</strong> is the most accessible platform for South African students — you can open a TFSA and buy your first ETF with as little as R100. Their app is clear and beginner-friendly.</p>\n' +
+        '            <p>Before investing, make sure you have your emergency fund in place. Investments can lose value in the short term — money you might need next month should not be in the market.</p>\n' +
+        '        \n'
+    },
+    {
+        id: 'debt-management',
+        tag: 'essential', tagLabel: 'Essential',
+        topic: 'credit',
+        title: 'Managing &amp; Avoiding Student Debt',
+        summary: 'How to handle NSFAS debt, avoid predatory lenders, and build a strategy for paying off what you owe after graduation.',
+        readTime: '7 min read',
+        content: '\n' +
+        '            <h4>Understanding NSFAS</h4>\n' +
+        '            <p>The National Student Financial Aid Scheme (NSFAS) provides funding for qualifying South African students. Since 2018, NSFAS funding for qualifying students has been a <strong>bursary</strong> (not a loan) — meaning students who meet the criteria do not have to repay it. However, older NSFAS loans (before the bursary era) are still being repaid by graduates.</p>\n' +
+        '\n' +
+        '            <div class="info-box"><strong>Check your funding type:</strong> Log into the myNSFAS portal (my.nsfas.org.za) to confirm whether your funding is a bursary or a loan. This significantly affects your financial planning after graduation.</div>\n' +
+        '\n' +
+        '            <h4>Private Student Loans</h4>\n' +
+        '            <p>If you have a private student loan from a bank, understand the terms clearly. Key things to know: the interest rate (is it prime-linked?), when repayments begin (usually 6–12 months after graduation), and the total repayment amount over the loan term.</p>\n' +
+        '            <p>During your studies, even paying R200–R500/month toward the interest (not the capital) prevents the loan from growing and reduces the total you owe at graduation.</p>\n' +
+        '\n' +
+        '            <h4>Avoiding Predatory Lenders</h4>\n' +
+        '            <p>Micro-lenders on campus and "quick cash" services can charge effective interest rates exceeding 60% per year. What looks like a R200 loan can become a R500 debt within months. If you are struggling, approach your university\'s financial aid office or student support services before taking a high-interest loan.</p>\n' +
+        '\n' +
+        '            <h4>If You Are Already in Debt</h4>\n' +
+        '            <p><strong>List everything you owe</strong> — all balances, interest rates, and minimum payments.</p>\n' +
+        '            <p><strong>Avalanche method:</strong> Pay minimum on all debts, put extra money toward the highest interest rate debt first. Mathematically saves the most money.</p>\n' +
+        '            <p><strong>Snowball method:</strong> Pay minimum on all debts, put extra money toward the smallest balance first. Psychologically motivating — you clear debts faster and gain momentum.</p>\n' +
+        '            <p>Either method beats paying randomly. Choose the one that keeps you disciplined.</p>\n' +
+        '        \n'
+    }
+];
+
+/* == STATE == */
+var readModules = [];
+var currentFilter = 'all';
+function learnKey() { return 'dc_read_modules_' + (currentUser ? currentUser.id : 'guest'); }
+
+/* == RENDER == */
+function renderModules() {
+    try {
+        var grid = document.getElementById('modulesGrid');
+        if (!grid) return;
+        var filtered = currentFilter === 'all'
+            ? MODULES
+            : MODULES.filter(function(m){ return m.topic === currentFilter; });
+
+        grid.innerHTML = filtered.map(function(m) {
+            var done = readModules.indexOf(m.id) !== -1;
+            var color = done ? 'var(--gold)' : 'var(--text-muted)';
+            var weight = done ? '600' : '400';
+            var label = done ? 'Read' : 'Unread';
+            var width = done ? '100' : '0';
+            return '<div class="module-card" onclick="openModule(\'' + m.id + '\')">' +
+                '<div class="module-tag tag-' + m.tag + '">' + m.tagLabel + '</div>' +
+                '<h3>' + m.title + '</h3>' +
+                '<p>' + m.summary + '</p>' +
+                '<div class="module-meta">' +
+                    '<span>' + m.readTime + '</span>' +
+                    '<span style="color:' + color + ';font-weight:' + weight + '">' + label + '</span>' +
+                '</div>' +
+                '<div class="module-progress-bar">' +
+                    '<div class="module-progress-fill" style="width:' + width + '%"></div>' +
+                '</div>' +
+            '</div>';
+        }).join('');
+
+        updateStats();
+    } catch(e) {
+        console.error('renderModules error:', e);
+    }
+}
+
+function updateStats() {
+    const completed = readModules.filter(id => MODULES.find(m => m.id === id)).length;
+    document.getElementById('stat-completed').textContent = completed;
+    document.getElementById('stat-pct').textContent = Math.round((completed / MODULES.length) * 100) + '%';
+}
+
+function filterModules(topic, btn) {
+    currentFilter = topic;
+    document.querySelectorAll('.topic-tab').forEach(t => t.classList.remove('active'));
+    btn.classList.add('active');
+    // Hide detail if open
+    document.getElementById('learnDetail').classList.remove('open');
+    renderModules();
+}
+
+function openModule(id) {
+    const m = MODULES.find(x => x.id === id);
+    if (!m) return;
+
+    // Mark as read
+    if (!readModules.includes(id)) {
+        readModules.push(id);
+        localStorage.setItem(learnKey(), JSON.stringify(readModules));
+    }
+
+    document.getElementById('detailContent').innerHTML =
+        '<div class="module-tag tag-' + m.tag + '" style="margin-bottom:0.75rem">' + m.tagLabel + '</div>' +
+        '<div class="detail-title">' + m.title + '</div>' +
+        '<div class="detail-subtitle">' + m.readTime + ' &nbsp;&middot;&nbsp; ' + m.topic.charAt(0).toUpperCase() + m.topic.slice(1) + '</div>' +
+        '<div class="detail-body">' + m.content + '</div>';
+
+    // Hide grid view, show detail view
+    document.getElementById('learn-grid-view').style.display = 'none';
+    document.getElementById('learnDetail').classList.add('open');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    // Refresh progress stats
+    updateStats();
+}
+
+function closeDetail() {
+    document.getElementById('learnDetail').classList.remove('open');
+    document.getElementById('learn-grid-view').style.display = 'block';
+    renderModules();
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+/* == INIT == */
+document.addEventListener('DOMContentLoaded', function() {
+    try {
+        if (!currentUser) { window.location.href = '/Account/Login'; return; }
+        // Load per-user progress now that currentUser is available
+        readModules = JSON.parse(localStorage.getItem(learnKey()) || '[]');
+        if (!Array.isArray(MODULES) || MODULES.length === 0) {
+            document.getElementById('modulesGrid').innerHTML =
+                '<p style="color:var(--text-muted);text-align:center;padding:2rem;">No modules found.</p>';
+            return;
+        }
+        renderModules();
+    } catch(e) {
+        console.error('Learn init error:', e);
+    }
+});
+</script>

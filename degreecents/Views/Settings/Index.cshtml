@@ -1,0 +1,1168 @@
+@{
+    ViewData["Title"] = "Settings";
+    ViewBag.ActivePage = "Settings";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    /* ─── Settings Page Layout ─────────────────────────────── */
+    .settings-header {
+        margin-bottom: 1.75rem;
+    }
+    .settings-header h1 {
+        font-family: 'Fraunces', serif !important;
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: var(--text);
+        margin-bottom: 0.25rem;
+    }
+    .settings-header p {
+        color: var(--text-muted);
+        font-size: 0.875rem;
+        margin: 0;
+    }
+
+    .settings-layout {
+        display: grid;
+        grid-template-columns: 200px 1fr;
+        gap: 1.5rem;
+        align-items: start;
+    }
+
+    /* ─── Side Nav ─────────────────────────────────────────── */
+    .settings-nav {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        padding: 0.4rem;
+        position: sticky;
+        top: 1.25rem;
+    }
+
+    .settings-nav-item {
+        display: flex;
+        align-items: center;
+        gap: 0.6rem;
+        width: 100%;
+        padding: 0.6rem 0.85rem;
+        border-radius: 10px;
+        font-size: 0.84rem;
+        font-weight: 500;
+        color: var(--text-muted);
+        background: none;
+        border: none;
+        cursor: pointer;
+        text-align: left;
+        transition: all 0.15s;
+        margin-bottom: 0.1rem;
+    }
+    .settings-nav-item:last-child { margin-bottom: 0; }
+    .settings-nav-item:hover { background: var(--card2); color: var(--text); }
+    .settings-nav-item.active { background: var(--gold-subtle); color: var(--gold); }
+    .settings-nav-item svg { flex-shrink: 0; opacity: 0.75; }
+    .settings-nav-item.active svg { opacity: 1; }
+
+    /* ─── Panels ───────────────────────────────────────────── */
+    .settings-panel { display: none; }
+    .settings-panel.active { display: flex; flex-direction: column; gap: 1rem; }
+
+    .settings-section {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 14px;
+        overflow: visible;
+        position: relative;
+    }
+
+    .settings-section-header {
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: var(--text-muted);
+        background: var(--card2);
+        border-radius: 14px 14px 0 0;
+    }
+
+    .settings-body { padding: 0; }
+
+    .setting-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 1rem 1.25rem;
+        border-bottom: 1px solid var(--border);
+        gap: 1.5rem;
+    }
+    .setting-row:last-child { border-bottom: none; }
+    .setting-row.vertical {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 0.9rem;
+    }
+
+    .setting-label {
+        font-size: 0.875rem;
+        font-weight: 600;
+        color: var(--text);
+        margin-bottom: 0.2rem;
+    }
+    .setting-desc {
+        font-size: 0.775rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+    }
+    .setting-right { flex-shrink: 0; }
+
+    /* ─── Toggle ───────────────────────────────────────────── */
+    .toggle-wrap { position: relative; width: 42px; height: 22px; flex-shrink: 0; }
+    .toggle-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+    .toggle-track {
+        position: absolute;
+        inset: 0;
+        background: var(--border-light);
+        border-radius: 99px;
+        cursor: pointer;
+        transition: background 0.2s;
+    }
+    .toggle-track::after {
+        content: '';
+        position: absolute;
+        left: 3px; top: 3px;
+        width: 16px; height: 16px;
+        background: white;
+        border-radius: 50%;
+        transition: transform 0.2s;
+    }
+    .toggle-wrap input:checked + .toggle-track { background: var(--gold); }
+    .toggle-wrap input:checked + .toggle-track::after { transform: translateX(20px); }
+
+    /* ─── Theme Buttons ─────────────────────────────────────── */
+    .theme-options { display: flex; gap: 0.5rem; }
+    .theme-btn {
+        padding: 0.42rem 1rem;
+        border-radius: 8px;
+        border: 1.5px solid var(--border);
+        background: var(--card2);
+        color: var(--text-muted);
+        font-size: 0.81rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.15s;
+    }
+    .theme-btn:hover { border-color: var(--gold); color: var(--text); }
+    .theme-btn.selected { border-color: var(--gold); color: var(--gold); background: var(--gold-subtle); }
+
+    /* ─── Colour Swatches ───────────────────────────────────── */
+    .colour-grid {
+        display: grid;
+        grid-template-columns: repeat(8, 1fr);
+        gap: 0.45rem;
+        margin-bottom: 1rem;
+    }
+    .c-swatch {
+        aspect-ratio: 1;
+        border-radius: 8px;
+        cursor: pointer;
+        border: 2px solid transparent;
+        transition: transform 0.15s, border-color 0.15s;
+        position: relative;
+    }
+    .c-swatch:hover { transform: scale(1.12); }
+    .c-swatch.active { border-color: var(--text); }
+    .c-swatch.active::after {
+        content: '✓';
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.7rem;
+        font-weight: 900;
+        color: rgba(0,0,0,0.75);
+    }
+    .colour-custom-row {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        margin-top: 0.25rem;
+    }
+    input[type="color"] {
+        width: 38px; height: 30px;
+        padding: 2px;
+        border-radius: 7px;
+        border: 1px solid var(--border);
+        background: var(--card2);
+        cursor: pointer;
+    }
+    .custom-hex-input {
+        width: 90px;
+        font-size: 0.82rem;
+        padding: 0.32rem 0.6rem;
+        border-radius: 8px;
+        border: 1px solid var(--border);
+        background: var(--card2);
+        color: var(--text);
+    }
+    .colour-preview-bar {
+        height: 5px;
+        border-radius: 99px;
+        background: var(--gold);
+        margin-top: 0.85rem;
+        transition: background 0.2s;
+    }
+    .colour-sublabel {
+        font-size: 0.69rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: var(--text-muted);
+        margin-bottom: 0.55rem;
+    }
+
+    /* ─── Font Dropdown ─────────────────────────────────────── */
+    .font-dropdown-wrap { position: relative; width: 100%; max-width: 340px; z-index: 1000; }
+    .font-dropdown-btn {
+        width: 100%;
+        padding: 0.58rem 0.9rem;
+        background: var(--card2);
+        border: 1.5px solid var(--border-light);
+        border-radius: 10px;
+        color: var(--text);
+        font-size: 0.875rem;
+        font-weight: 500;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        transition: border-color 0.15s;
+        text-align: left;
+    }
+    .font-dropdown-btn:hover { border-color: var(--gold); }
+    .font-dropdown-btn.open { border-color: var(--gold); border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+    .font-dropdown-btn svg { flex-shrink: 0; transition: transform 0.2s; }
+    .font-dropdown-btn.open svg { transform: rotate(180deg); }
+
+    .font-dropdown-list {
+        display: none;
+        position: absolute;
+        top: 100%; left: 0; right: 0;
+        z-index: 9999;
+        background: var(--card);
+        border: 1.5px solid var(--gold);
+        border-top: none;
+        border-radius: 0 0 10px 10px;
+        max-height: 280px;
+        overflow-y: auto;
+    }
+    .font-dropdown-list.open { display: block; }
+
+    .font-search-box {
+        padding: 0.5rem 0.75rem;
+        border-bottom: 1px solid var(--border);
+        position: sticky;
+        top: 0;
+        background: var(--card);
+        z-index: 1;
+    }
+    .font-search-box input {
+        width: 100%;
+        background: var(--card2);
+        border: 1px solid var(--border);
+        border-radius: 7px;
+        padding: 0.32rem 0.6rem;
+        font-size: 0.82rem;
+        color: var(--text);
+        outline: none;
+    }
+
+    .font-option {
+        padding: 0.6rem 1rem;
+        cursor: pointer;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        transition: background 0.1s, color 0.1s;
+        border-bottom: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+    .font-option:last-child { border-bottom: none; }
+    .font-option:hover { background: var(--card2); color: var(--text); }
+    .font-option.selected { background: var(--gold-subtle); color: var(--gold); }
+    .font-option .font-preview { font-size: 0.75rem; color: var(--text-muted); }
+
+    /* ─── Font Size ─────────────────────────────────────────── */
+    .font-size-row {
+        display: flex;
+        align-items: center;
+        gap: 0.9rem;
+        max-width: 340px;
+    }
+    input[type="range"] {
+        -webkit-appearance: none;
+        flex: 1;
+        height: 4px;
+        background: var(--border);
+        border-radius: 99px;
+        outline: none;
+        cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px; height: 16px;
+        border-radius: 50%;
+        background: var(--gold);
+        cursor: pointer;
+    }
+    .size-value {
+        font-size: 0.82rem;
+        color: var(--gold);
+        font-weight: 700;
+        min-width: 32px;
+        text-align: right;
+    }
+
+    /* ─── Account ───────────────────────────────────────────── */
+    .account-avatar {
+        width: 48px; height: 48px;
+        border-radius: 50%;
+        background: var(--gold-subtle);
+        border: 2px solid var(--gold);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-family: 'Fraunces', serif !important;
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: var(--gold);
+        flex-shrink: 0;
+    }
+    .edit-field-row { display: flex; align-items: center; gap: 0.5rem; }
+    .edit-field-row .form-control { flex: 1; max-width: 200px; }
+    .btn-text {
+        background: none;
+        border: none;
+        color: var(--gold);
+        font-size: 0.8rem;
+        font-weight: 600;
+        cursor: pointer;
+        white-space: nowrap;
+        padding: 0;
+    }
+    .btn-text:hover { opacity: 0.7; }
+
+    /* ─── Danger Zone ───────────────────────────────────────── */
+    .danger-zone {
+        background: rgba(255,68,68,0.03);
+        border: 1px solid rgba(255,68,68,0.18);
+        border-radius: 14px;
+        overflow: hidden;
+    }
+    .danger-zone-header {
+        padding: 0.9rem 1.25rem;
+        border-bottom: 1px solid rgba(255,68,68,0.15);
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.1em;
+        color: #ff6666;
+        background: rgba(255,68,68,0.04);
+    }
+    .danger-zone-body { padding: 1rem 1.25rem; }
+    .danger-zone-body p { font-size: 0.82rem; color: var(--text-muted); margin-bottom: 0.9rem; }
+
+    /* ─── Save Bar ──────────────────────────────────────────── */
+    .settings-save-bar {
+        display: flex;
+        justify-content: flex-end;
+        padding-top: 0.25rem;
+    }
+
+    /* ─── Mobile ────────────────────────────────────────────── */
+    @@media (max-width: 768px) {
+        .settings-layout { grid-template-columns: 1fr !important; gap: 0.75rem !important; }
+        .settings-nav {
+            position: static !important;
+            display: flex !important;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+        }
+        .settings-nav-item {
+            flex: 1;
+            min-width: 60px;
+            justify-content: center !important;
+            font-size: 0.72rem !important;
+            padding: 0.45rem 0.3rem !important;
+        }
+        .settings-nav-item svg { display: none !important; }
+        .setting-row { flex-direction: column !important; align-items: flex-start !important; gap: 0.65rem !important; }
+        .setting-right { width: 100%; }
+        .colour-grid { grid-template-columns: repeat(8,1fr) !important; }
+        .font-dropdown-wrap { max-width: 100% !important; }
+        .edit-field-row .form-control { max-width: 100% !important; flex: 1; }
+        .settings-save-bar { justify-content: stretch; }
+        .settings-save-bar .btn { flex: 1; justify-content: center; }
+        .font-size-row { max-width: 100% !important; }
+    }
+</style>
+
+<div class="app-layout">
+    @await Html.PartialAsync("_Sidebar")
+    <div class="main-content">
+
+        <div class="settings-header fade-up">
+            <h1>Settings</h1>
+            <p>Customise your theme, fonts, colours, account and more.</p>
+        </div>
+
+        <div class="settings-layout fade-up delay-1">
+
+            <!-- Left nav -->
+            <nav class="settings-nav">
+                <button class="settings-nav-item active" onclick="showPanel('appearance',this)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+                    Appearance
+                </button>
+                <button class="settings-nav-item" onclick="showPanel('account',this)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                    Account
+                </button>
+                <button class="settings-nav-item" onclick="showPanel('security',this)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    Security
+                </button>
+                <button class="settings-nav-item" onclick="showPanel('notifications',this)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+                    Alerts
+                </button>
+                <button class="settings-nav-item" onclick="showPanel('data',this)">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+                    Data
+                </button>
+            </nav>
+
+            <!-- Right panels -->
+            <div>
+
+                <!-- ══ APPEARANCE ══ -->
+                <div class="settings-panel active" id="panel-appearance">
+
+                    <!-- Theme -->
+                    <div class="settings-section">
+                        <div class="settings-section-header">Colour Mode</div>
+                        <div class="settings-body">
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Dark / Light Mode</div>
+                                    <div class="setting-desc">Switch between dark (easier on eyes at night) and light (better in bright rooms).</div>
+                                </div>
+                                <div class="setting-right">
+                                    <div class="theme-options">
+                                        <button class="theme-btn selected" id="btn-dark"  onclick="setTheme('dark',this)">🌙 Dark</button>
+                                        <button class="theme-btn"          id="btn-light" onclick="setTheme('light',this)">☀️ Light</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Accent Colour -->
+                    <div class="settings-section">
+                        <div class="settings-section-header">Accent Colour</div>
+                        <div class="settings-body">
+                            <div class="setting-row vertical">
+                                <div>
+                                    <div class="setting-label">Choose your accent colour</div>
+                                    <div class="setting-desc">Applies to buttons, highlights, active states, and key numbers across the entire app.</div>
+                                </div>
+                                <div>
+                                    <div class="colour-sublabel">Preset Colours</div>
+                                    <div class="colour-grid" id="colour-grid">
+                                        <div class="c-swatch active" style="background:#F0B429;" data-hex="#F0B429" title="Gold"></div>
+                                        <div class="c-swatch" style="background:#E09900;" data-hex="#E09900" title="Amber"></div>
+                                        <div class="c-swatch" style="background:#F59E0B;" data-hex="#F59E0B" title="Sunflower"></div>
+                                        <div class="c-swatch" style="background:#D97706;" data-hex="#D97706" title="Dark Amber"></div>
+                                        <div class="c-swatch" style="background:#3B82F6;" data-hex="#3B82F6" title="Blue"></div>
+                                        <div class="c-swatch" style="background:#0EA5E9;" data-hex="#0EA5E9" title="Sky Blue"></div>
+                                        <div class="c-swatch" style="background:#6366F1;" data-hex="#6366F1" title="Indigo"></div>
+                                        <div class="c-swatch" style="background:#7C3AED;" data-hex="#7C3AED" title="Violet"></div>
+                                        <div class="c-swatch" style="background:#22C55E;" data-hex="#22C55E" title="Green"></div>
+                                        <div class="c-swatch" style="background:#10B981;" data-hex="#10B981" title="Emerald"></div>
+                                        <div class="c-swatch" style="background:#00D4AA;" data-hex="#00D4AA" title="Teal"></div>
+                                        <div class="c-swatch" style="background:#84CC16;" data-hex="#84CC16" title="Lime"></div>
+                                        <div class="c-swatch" style="background:#EF4444;" data-hex="#EF4444" title="Red"></div>
+                                        <div class="c-swatch" style="background:#F43F5E;" data-hex="#F43F5E" title="Rose"></div>
+                                        <div class="c-swatch" style="background:#EC4899;" data-hex="#EC4899" title="Pink"></div>
+                                        <div class="c-swatch" style="background:#F472B6;" data-hex="#F472B6" title="Light Pink"></div>
+                                        <div class="c-swatch" style="background:#A855F7;" data-hex="#A855F7" title="Purple"></div>
+                                        <div class="c-swatch" style="background:#D946EF;" data-hex="#D946EF" title="Fuchsia"></div>
+                                        <div class="c-swatch" style="background:#C084FC;" data-hex="#C084FC" title="Lavender"></div>
+                                        <div class="c-swatch" style="background:#8B5CF6;" data-hex="#8B5CF6" title="Med Purple"></div>
+                                        <div class="c-swatch" style="background:#F97316;" data-hex="#F97316" title="Orange"></div>
+                                        <div class="c-swatch" style="background:#FB923C;" data-hex="#FB923C" title="Light Orange"></div>
+                                        <div class="c-swatch" style="background:#FF6B6B;" data-hex="#FF6B6B" title="Coral"></div>
+                                        <div class="c-swatch" style="background:#FBBF24;" data-hex="#FBBF24" title="Yellow"></div>
+                                        <div class="c-swatch" style="background:#94A3B8;" data-hex="#94A3B8" title="Steel"></div>
+                                        <div class="c-swatch" style="background:#64748B;" data-hex="#64748B" title="Slate"></div>
+                                        <div class="c-swatch" style="background:#059669;" data-hex="#059669" title="Forest"></div>
+                                        <div class="c-swatch" style="background:#0891B2;" data-hex="#0891B2" title="Cyan"></div>
+                                        <div class="c-swatch" style="background:#7C6FFF;" data-hex="#7C6FFF" title="Periwinkle"></div>
+                                        <div class="c-swatch" style="background:#B45309;" data-hex="#B45309" title="Brown"></div>
+                                        <div class="c-swatch" style="background:#6B7280;" data-hex="#6B7280" title="Grey"></div>
+                                        <div class="c-swatch" style="background:#E2E8F0;" data-hex="#E2E8F0" title="Silver"></div>
+                                    </div>
+
+                                    <div class="colour-sublabel">Custom Colour</div>
+                                    <div class="colour-custom-row">
+                                        <input type="color" id="custom-colour-picker" value="#F0B429" oninput="applyCustomColour(this.value)" />
+                                        <input type="text"  id="custom-hex-input" class="custom-hex-input" value="#F0B429" placeholder="#F0B429" maxlength="7" oninput="hexInputChanged(this.value)" />
+                                        <span class="setting-desc">Any hex colour</span>
+                                    </div>
+                                    <div class="colour-preview-bar" id="colour-preview-bar"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Typography -->
+                    <div class="settings-section">
+                        <div class="settings-section-header">Typography</div>
+                        <div class="settings-body">
+                            <div class="setting-row vertical">
+                                <div>
+                                    <div class="setting-label">Body Font</div>
+                                    <div class="setting-desc">Used for all body text, labels, and UI elements. Headings always use Fraunces serif.</div>
+                                </div>
+                                <div class="font-dropdown-wrap">
+                                    <button class="font-dropdown-btn" id="font-dropdown-btn" onclick="toggleFontDropdown()">
+                                        <span id="font-btn-label">Sora — default</span>
+                                        <svg width="12" height="12" viewBox="0 0 12 12" fill="none"><path d="M2 4l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>
+                                    </button>
+                                    <div class="font-dropdown-list" id="font-dropdown-list">
+                                        <div class="font-search-box">
+                                            <input type="text" id="font-search" placeholder="Search fonts…" oninput="filterFonts(this.value)" />
+                                        </div>
+                                        <div id="font-options-list"></div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Font Size</div>
+                                    <div class="setting-desc">Adjust the base text size. Default is 15px.</div>
+                                </div>
+                                <div class="setting-right">
+                                    <div class="font-size-row">
+                                        <span style="font-size:0.72rem;color:var(--text-muted);">A</span>
+                                        <input type="range" id="fontSizeRange" min="12" max="20" value="15" step="1" oninput="setFontSize(this.value)" />
+                                        <span style="font-size:1.05rem;color:var(--text-muted);">A</span>
+                                        <span class="size-value" id="fontSizeLabel">15px</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-save-bar">
+                        <button class="btn btn-primary" onclick="saveAppearance()">Save Appearance</button>
+                    </div>
+                </div>
+
+                <!-- ══ ACCOUNT ══ -->
+                <div class="settings-panel" id="panel-account">
+                    <div class="settings-section">
+                        <div class="settings-section-header">Profile</div>
+                        <div class="settings-body">
+                            <div class="setting-row" style="padding:1.25rem;">
+                                <div style="display:flex;align-items:center;gap:1rem;">
+                                    <div class="account-avatar" id="avatarInitial">?</div>
+                                    <div>
+                                        <div style="font-size:1rem;font-weight:600;color:var(--text);" id="profileName">Loading…</div>
+                                        <div style="font-size:0.82rem;color:var(--text-muted);" id="profileEmail">Loading…</div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Full Name</div>
+                                    <div class="setting-desc">As it appears across the app.</div>
+                                </div>
+                                <div class="edit-field-row">
+                                    <input type="text" class="form-control" id="editName" />
+                                    <button class="btn-text" onclick="saveName()">Save</button>
+                                </div>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Student Email</div>
+                                    <div class="setting-desc">Used to log in and for recovery.</div>
+                                </div>
+                                <div class="edit-field-row">
+                                    <input type="email" class="form-control" id="editEmail" />
+                                    <button class="btn-text" onclick="saveEmail()">Save</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <div class="settings-section-header">Financial Profile</div>
+                        <div class="settings-body">
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Funding Type</div>
+                                    <div class="setting-desc">Used to personalise advice.</div>
+                                </div>
+                                <select class="form-control" id="editFunding" style="max-width:220px;" onchange="saveFunding()">
+                                    <option value="NSFAS Bursary">NSFAS Bursary</option>
+                                    <option value="Private Bursary / Scholarship">Private Bursary</option>
+                                    <option value="Parent / Family Funded">Parent / Family</option>
+                                    <option value="Part-time Employment">Part-time Employment</option>
+                                </select>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Monthly Income (ZAR)</div>
+                                    <div class="setting-desc">Used to calculate budgets and targets.</div>
+                                </div>
+                                <div class="edit-field-row">
+                                    <input type="number" class="form-control" id="editIncome" placeholder="e.g. 4500" style="max-width:140px;" />
+                                    <button class="btn-text" onclick="saveIncome()">Save</button>
+                                </div>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Linked Bank</div>
+                                    <div class="setting-desc">Your primary SA bank.</div>
+                                </div>
+                                <select class="form-control" id="editBank" style="max-width:180px;" onchange="saveBank()">
+                                    <option value="None">— Not linked —</option>
+                                    <option value="FNB">FNB</option>
+                                    <option value="Standard Bank">Standard Bank</option>
+                                    <option value="ABSA">ABSA</option>
+                                    <option value="Nedbank">Nedbank</option>
+                                    <option value="Capitec">Capitec</option>
+                                    <option value="Investec">Investec</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ══ SECURITY ══ -->
+                <div class="settings-panel" id="panel-security">
+                    <div class="settings-section">
+                        <div class="settings-section-header">Change Password</div>
+                        <div class="settings-body">
+                            <div class="setting-row vertical">
+                                <div class="setting-desc">Choose at least 8 characters. A mix of letters, numbers, and symbols is recommended.</div>
+                                <div style="display:flex;flex-direction:column;gap:0.6rem;max-width:320px;">
+                                    <input type="password" class="form-control" id="currPass" placeholder="Current password" />
+                                    <input type="password" class="form-control" id="newPass"  placeholder="New password (min. 8 chars)" />
+                                    <input type="password" class="form-control" id="confPass" placeholder="Confirm new password" />
+                                    <button class="btn btn-primary" style="width:fit-content;" onclick="changePassword()">Update Password</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="settings-section">
+                        <div class="settings-section-header">Login Info</div>
+                        <div class="settings-body">
+                            <div class="setting-row">
+                                <div class="setting-label">Registered Email</div>
+                                <span style="font-size:0.85rem;color:var(--text-muted);" id="sec-email">—</span>
+                            </div>
+                            <div class="setting-row">
+                                <div class="setting-label">Account Created</div>
+                                <span style="font-size:0.85rem;color:var(--text-muted);" id="sec-created">—</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="danger-zone">
+                        <div class="danger-zone-header">⚠️ Danger Zone</div>
+                        <div class="danger-zone-body">
+                            <p>Deleting your account is permanent. All transactions, goals, and financial data will be erased and cannot be recovered.</p>
+                            <button class="btn" style="background:rgba(255,68,68,0.1);color:#ff6666;border:1px solid rgba(255,68,68,0.3);" onclick="confirmDelete()">Delete My Account</button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ══ NOTIFICATIONS ══ -->
+                <div class="settings-panel" id="panel-notifications">
+                    <div class="settings-section">
+                        <div class="settings-section-header">Alerts &amp; Reminders</div>
+                        <div class="settings-body">
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Budget Overspend Alert</div>
+                                    <div class="setting-desc">Warning when you spend more than 80% of monthly income.</div>
+                                </div>
+                                <label class="toggle-wrap"><input type="checkbox" id="notif-budget" checked onchange="saveNotifPref('budget',this.checked)" /><span class="toggle-track"></span></label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Savings Goal Milestone</div>
+                                    <div class="setting-desc">Notification at 50% and 100% of a savings goal.</div>
+                                </div>
+                                <label class="toggle-wrap"><input type="checkbox" id="notif-goals" checked onchange="saveNotifPref('goals',this.checked)" /><span class="toggle-track"></span></label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">AI Coach Weekly Tip</div>
+                                    <div class="setting-desc">A personalised tip based on your spending patterns.</div>
+                                </div>
+                                <label class="toggle-wrap"><input type="checkbox" id="notif-tips" onchange="saveNotifPref('tips',this.checked)" /><span class="toggle-track"></span></label>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Credit Score Change</div>
+                                    <div class="setting-desc">Notified when your score changes significantly.</div>
+                                </div>
+                                <label class="toggle-wrap"><input type="checkbox" id="notif-credit" checked onchange="saveNotifPref('credit',this.checked)" /><span class="toggle-track"></span></label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- ══ DATA ══ -->
+                <div class="settings-panel" id="panel-data">
+                    <div class="settings-section">
+                        <div class="settings-section-header">Your Data</div>
+                        <div class="settings-body">
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Export Transactions</div>
+                                    <div class="setting-desc">Download all transactions as a CSV for Excel or Google Sheets.</div>
+                                </div>
+                                <button class="btn btn-outline" onclick="exportData()">Export CSV</button>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Clear All Transactions</div>
+                                    <div class="setting-desc">Permanently removes all transaction records. Goals remain.</div>
+                                </div>
+                                <button class="btn" style="background:rgba(255,68,68,0.08);color:#ff6666;border:1px solid rgba(255,68,68,0.2);" onclick="clearTransactions()">Clear</button>
+                            </div>
+                            <div class="setting-row">
+                                <div>
+                                    <div class="setting-label">Clear All Goals</div>
+                                    <div class="setting-desc">Permanently removes all savings goals.</div>
+                                </div>
+                                <button class="btn" style="background:rgba(255,68,68,0.08);color:#ff6666;border:1px solid rgba(255,68,68,0.2);" onclick="clearGoals()">Clear</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="settings-section">
+                        <div class="settings-section-header">Storage</div>
+                        <div class="settings-body">
+                            <div class="setting-row">
+                                <div class="setting-label">LocalStorage Used</div>
+                                <span style="font-size:0.85rem;color:var(--text-muted);" id="storage-size">Calculating…</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+            </div><!-- end right panels -->
+        </div><!-- end settings-layout -->
+    </div><!-- end main-content -->
+</div><!-- end app-layout -->
+
+<script>
+var FONTS=[
+{name:"Sora",stack:"'Sora',sans-serif",preview:"Clean modern sans-serif"},
+{name:"Inter",stack:"'Inter',sans-serif",preview:"UI-optimised sans-serif"},
+{name:"Roboto",stack:"'Roboto',sans-serif",preview:"Google workhorse sans"},
+{name:"Open Sans",stack:"'Open Sans',sans-serif",preview:"Friendly open letterforms"},
+{name:"Lato",stack:"'Lato',sans-serif",preview:"Balanced humanist sans"},
+{name:"Nunito",stack:"'Nunito',sans-serif",preview:"Rounded, approachable"},
+{name:"Poppins",stack:"'Poppins',sans-serif",preview:"Geometric, modern"},
+{name:"Raleway",stack:"'Raleway',sans-serif",preview:"Elegant thin caps"},
+{name:"Montserrat",stack:"'Montserrat',sans-serif",preview:"Urban, professional"},
+{name:"DM Sans",stack:"'DM Sans',sans-serif",preview:"Low-contrast modern"},
+{name:"Outfit",stack:"'Outfit',sans-serif",preview:"Variable weight sans"},
+{name:"Plus Jakarta Sans",stack:"'Plus Jakarta Sans',sans-serif",preview:"Startup-friendly sans"},
+{name:"Manrope",stack:"'Manrope',sans-serif",preview:"Wide legible sans"},
+{name:"Figtree",stack:"'Figtree',sans-serif",preview:"Soft geometric"},
+{name:"Rubik",stack:"'Rubik',sans-serif",preview:"Slightly rounded sans"},
+{name:"Work Sans",stack:"'Work Sans',sans-serif",preview:"Versatile workhorse"},
+{name:"Quicksand",stack:"'Quicksand',sans-serif",preview:"Rounded friendly"},
+{name:"Josefin Sans",stack:"'Josefin Sans',sans-serif",preview:"Art deco geometric"},
+{name:"Exo 2",stack:"'Exo 2',sans-serif",preview:"Sci-fi geometric"},
+{name:"Oxanium",stack:"'Oxanium',sans-serif",preview:"Futuristic angular"},
+{name:"Fraunces",stack:"'Fraunces',serif",preview:"Optical size serif"},
+{name:"Playfair Display",stack:"'Playfair Display',serif",preview:"High-contrast editorial"},
+{name:"Merriweather",stack:"'Merriweather',serif",preview:"Print-ready serif"},
+{name:"Lora",stack:"'Lora',serif",preview:"Calligraphic curves"},
+{name:"Georgia",stack:"Georgia,serif",preview:"Classic web serif"},
+{name:"Source Serif 4",stack:"'Source Serif 4',serif",preview:"Readable text serif"},
+{name:"Cormorant Garamond",stack:"'Cormorant Garamond',serif",preview:"Luxury display serif"},
+{name:"JetBrains Mono",stack:"'JetBrains Mono',monospace",preview:"Developer mono"},
+{name:"Fira Code",stack:"'Fira Code',monospace",preview:"Ligature mono"},
+{name:"Space Mono",stack:"'Space Mono',monospace",preview:"Wide typewriter mono"},
+{name:"Caveat",stack:"'Caveat',cursive",preview:"Casual handwriting"},
+{name:"Pacifico",stack:"'Pacifico',cursive",preview:"Retro casual script"},
+{name:"Dancing Script",stack:"'Dancing Script',cursive",preview:"Lively calligraphic"},
+{name:"Bangers",stack:"'Bangers',cursive",preview:"Comic-book bold"},
+{name:"Fredoka",stack:"'Fredoka',sans-serif",preview:"Chunky rounded sans"},
+{name:"Comfortaa",stack:"'Comfortaa',cursive",preview:"Rounded geometric"}
+];
+
+var currentFont = localStorage.getItem("dc_font") || "Sora";
+
+/* Load Google Fonts for the picker */
+(function(){
+    var skip=["Georgia","Courier Prime"];
+    var names=[];
+    for(var i=0;i<FONTS.length;i++){
+        if(skip.indexOf(FONTS[i].name)===-1) names.push(FONTS[i].name.replace(/ /g,"+"));
+    }
+    var lnk=document.createElement("link");
+    lnk.rel="stylesheet";
+    lnk.href="https://fonts.googleapis.com/css2?family="+names.join("&family=")+"&display=swap";
+    document.head.appendChild(lnk);
+})();
+
+/* ── Font dropdown ─────────────────────────────────── */
+function renderFontOptions(filter){
+    filter=filter||"";
+    var list=document.getElementById("font-options-list");
+    if(!list)return;
+    var lower=filter.toLowerCase();
+    var html="";
+    for(var i=0;i<FONTS.length;i++){
+        var f=FONTS[i];
+        if(f.name.toLowerCase().indexOf(lower)===-1&&f.preview.toLowerCase().indexOf(lower)===-1)continue;
+        var sel=(f.name===currentFont)?" selected":"";
+        html+="<div class=\"font-option"+sel+"\" onclick=\"selectFont('"+f.name+"',this)\" style=\"font-family:"+f.stack+"\">";
+        html+="<span>"+f.name+"</span>";
+        html+="<span class=\"font-preview\">"+f.preview+"</span>";
+        html+="</div>";
+    }
+    list.innerHTML=html;
+}
+
+function filterFonts(val){renderFontOptions(val);}
+
+function toggleFontDropdown(){
+    var btn=document.getElementById("font-dropdown-btn");
+    var list=document.getElementById("font-dropdown-list");
+    if(!btn||!list)return;
+    if(list.classList.contains("open")){
+        btn.classList.remove("open");list.classList.remove("open");
+    } else {
+        btn.classList.add("open");list.classList.add("open");
+        var s=document.getElementById("font-search");if(s)s.focus();
+    }
+}
+
+function selectFont(name,el){
+    currentFont=name;
+    var fontObj=null;
+    for(var i=0;i<FONTS.length;i++){if(FONTS[i].name===name){fontObj=FONTS[i];break;}}
+    if(!fontObj)return;
+
+    /* Apply using CSS variable — this propagates everywhere */
+    document.documentElement.style.setProperty("--body-font", fontObj.stack);
+    document.body.style.fontFamily = fontObj.stack;
+
+    localStorage.setItem("dc_font", name);
+    localStorage.setItem("dc_font_stack", fontObj.stack);
+
+    var lbl=document.getElementById("font-btn-label");
+    if(lbl){lbl.textContent=name;lbl.style.fontFamily=fontObj.stack;}
+
+    var opts=document.querySelectorAll(".font-option");
+    for(var j=0;j<opts.length;j++)opts[j].classList.remove("selected");
+    if(el)el.classList.add("selected");
+
+    /* Close dropdown */
+    var btn=document.getElementById("font-dropdown-btn");
+    var lst=document.getElementById("font-dropdown-list");
+    if(btn)btn.classList.remove("open");
+    if(lst)lst.classList.remove("open");
+
+    showToast("Font changed to "+name, "success");
+}
+
+document.addEventListener("click",function(e){
+    var wrap=document.querySelector(".font-dropdown-wrap");
+    if(wrap&&!wrap.contains(e.target)){
+        var btn=document.getElementById("font-dropdown-btn");
+        var lst=document.getElementById("font-dropdown-list");
+        if(btn)btn.classList.remove("open");
+        if(lst)lst.classList.remove("open");
+    }
+});
+
+/* ── Colour picker ─────────────────────────────────── */
+function hexToRgb(hex){
+    return{r:parseInt(hex.slice(1,3),16),g:parseInt(hex.slice(3,5),16),b:parseInt(hex.slice(5,7),16)};
+}
+function darken(hex,pct){
+    if(pct===undefined)pct=0.35;
+    var c=hexToRgb(hex);
+    return"rgb("+Math.max(0,Math.round(c.r*(1-pct)))+","+Math.max(0,Math.round(c.g*(1-pct)))+","+Math.max(0,Math.round(c.b*(1-pct)))+")";
+}
+function toRgba(hex,a){
+    var c=hexToRgb(hex);
+    return"rgba("+c.r+","+c.g+","+c.b+","+a+")";
+}
+
+function applyAccent(hex){
+    if(!/^#[0-9A-Fa-f]{6}$/.test(hex))return;
+    var s=document.documentElement.style;
+    /* Set on :root for both themes */
+    s.setProperty("--gold",hex);
+    s.setProperty("--gold-dim",darken(hex,0.3));
+    s.setProperty("--gold-glow",toRgba(hex,0.22));
+    s.setProperty("--gold-subtle",toRgba(hex,0.09));
+
+    /* Also update light theme gold if currently in light mode */
+    var isLight=document.documentElement.getAttribute("data-theme")==="light";
+    if(isLight){
+        s.setProperty("--gold",hex);
+        s.setProperty("--gold-dim",darken(hex,0.15));
+    }
+
+    var bar=document.getElementById("colour-preview-bar");
+    var cp=document.getElementById("custom-colour-picker");
+    var hi=document.getElementById("custom-hex-input");
+    if(bar)bar.style.background=hex;
+    if(cp)cp.value=hex;
+    if(hi)hi.value=hex;
+    localStorage.setItem("dc_accent_hex",hex);
+
+    var sw=document.querySelectorAll(".c-swatch");
+    for(var i=0;i<sw.length;i++){
+        var m=sw[i].dataset.hex&&sw[i].dataset.hex.toLowerCase()===hex.toLowerCase();
+        sw[i].classList.toggle("active",m);
+    }
+}
+function applyCustomColour(hex){applyAccent(hex);}
+function hexInputChanged(val){if(/^#[0-9A-Fa-f]{6}$/.test(val))applyAccent(val);}
+
+/* ── Panels ─────────────────────────────────────────── */
+function showPanel(name,btn){
+    var p=document.querySelectorAll(".settings-panel");
+    for(var i=0;i<p.length;i++)p[i].classList.remove("active");
+    var n=document.querySelectorAll(".settings-nav-item");
+    for(var j=0;j<n.length;j++)n[j].classList.remove("active");
+    var panel=document.getElementById("panel-"+name);
+    if(panel)panel.classList.add("active");
+    if(btn)btn.classList.add("active");
+}
+
+/* ── Theme ──────────────────────────────────────────── */
+function setTheme(mode,btn){
+    var b=document.querySelectorAll(".theme-btn");
+    for(var i=0;i<b.length;i++)b[i].classList.remove("selected");
+    if(btn)btn.classList.add("selected");
+    if(mode==="light")document.documentElement.setAttribute("data-theme","light");
+    else document.documentElement.removeAttribute("data-theme");
+    localStorage.setItem("dc_theme",mode);
+    /* Re-apply accent so colour stays correct after theme switch */
+    var hex=localStorage.getItem("dc_accent_hex");
+    if(hex)applyAccent(hex);
+}
+
+/* ── Font size ──────────────────────────────────────── */
+function setFontSize(val){
+    document.documentElement.style.fontSize=val+"px";
+    var lbl=document.getElementById("fontSizeLabel");
+    if(lbl)lbl.textContent=val+"px";
+    localStorage.setItem("dc_font_size",val);
+}
+
+function saveAppearance(){showToast("Appearance saved!","success");}
+
+/* ── Account ────────────────────────────────────────── */
+function loadAccountPanel(){
+    if(!currentUser)return;
+    var ai=document.getElementById("avatarInitial");
+    var pn=document.getElementById("profileName");
+    var pe=document.getElementById("profileEmail");
+    var en=document.getElementById("editName");
+    var ee=document.getElementById("editEmail");
+    var ei=document.getElementById("editIncome");
+    var ef=document.getElementById("editFunding");
+    var eb=document.getElementById("editBank");
+    var se=document.getElementById("sec-email");
+    var sc=document.getElementById("sec-created");
+    if(ai)ai.textContent=(currentUser.name||"?").charAt(0).toUpperCase();
+    if(pn)pn.textContent=currentUser.name||"--";
+    if(pe)pe.textContent=currentUser.email||"--";
+    if(en)en.value=currentUser.name||"";
+    if(ee)ee.value=currentUser.email||"";
+    if(ei)ei.value=currentUser.income||"";
+    if(ef&&currentUser.funding)ef.value=currentUser.funding;
+    if(eb&&currentUser.bank)eb.value=currentUser.bank;
+    if(se)se.textContent=currentUser.email||"--";
+    if(sc)sc.textContent=currentUser.joined?new Date(currentUser.joined).toLocaleDateString("en-ZA"):"Unknown";
+}
+
+function saveUserField(key,value){
+    if(!currentUser)return;
+    currentUser[key]=value;
+    var members=loadMembers();
+    for(var i=0;i<members.length;i++){
+        if(members[i].id===currentUser.id){members[i]=currentUser;break;}
+    }
+    saveMembers(members);
+    localStorage.setItem("dc_currentUser",JSON.stringify(currentUser));
+}
+
+function saveName(){
+    var v=document.getElementById("editName").value.trim();
+    if(!v){showToast("Name cannot be empty.","error");return;}
+    saveUserField("name",v);
+    var pn=document.getElementById("profileName");
+    var ai=document.getElementById("avatarInitial");
+    if(pn)pn.textContent=v;
+    if(ai)ai.textContent=v.charAt(0).toUpperCase();
+    showToast("Name updated.","success");
+}
+
+function saveEmail(){
+    var v=document.getElementById("editEmail").value.trim();
+    if(!v||v.indexOf("\x40")===-1||v.indexOf(".")===-1){showToast("Please enter a valid email.","error");return;}
+    saveUserField("email",v);
+    var pe=document.getElementById("profileEmail");
+    var se=document.getElementById("sec-email");
+    if(pe)pe.textContent=v;
+    if(se)se.textContent=v;
+    showToast("Email updated.","success");
+}
+
+function saveFunding(){saveUserField("funding",document.getElementById("editFunding").value);showToast("Funding type saved.","success");}
+function saveIncome(){
+    var v=parseFloat(document.getElementById("editIncome").value);
+    if(isNaN(v)||v<0){showToast("Enter a valid income.","error");return;}
+    saveUserField("income",v);showToast("Income updated.","success");
+}
+function saveBank(){saveUserField("bank",document.getElementById("editBank").value);showToast("Bank updated.","success");}
+
+/* ── Security ────────────────────────────────────────── */
+function changePassword(){
+    var curr=document.getElementById("currPass").value;
+    var next=document.getElementById("newPass").value;
+    var conf=document.getElementById("confPass").value;
+    if(!currentUser)return;
+    if(curr!==currentUser.password){showToast("Current password incorrect.","error");return;}
+    if(next.length<8){showToast("Min. 8 characters required.","error");return;}
+    if(next!==conf){showToast("Passwords do not match.","error");return;}
+    saveUserField("password",next);
+    document.getElementById("currPass").value="";
+    document.getElementById("newPass").value="";
+    document.getElementById("confPass").value="";
+    showToast("Password changed successfully.","success");
+}
+
+function confirmDelete(){
+    if(!confirm("Permanently delete your account? This cannot be undone."))return;
+    if(!currentUser)return;
+    var all=loadMembers();var filtered=[];
+    for(var i=0;i<all.length;i++){if(all[i].id!==currentUser.id)filtered.push(all[i]);}
+    saveMembers(filtered);
+    var tx=loadTx();delete tx[currentUser.id];saveTx(tx);
+    var gl=loadGoals();delete gl[currentUser.id];saveGoals(gl);
+    localStorage.removeItem("dc_currentUser");
+    window.location.href="/Account/Login";
+}
+
+/* ── Notifications ───────────────────────────────────── */
+function saveNotifPref(key,val){
+    var prefs=JSON.parse(localStorage.getItem("dc_notif_prefs")||"{}");
+    prefs[key]=val;localStorage.setItem("dc_notif_prefs",JSON.stringify(prefs));
+    showToast("Preference saved.","success");
+}
+function loadNotifPrefs(){
+    var prefs=JSON.parse(localStorage.getItem("dc_notif_prefs")||"{}");
+    var keys=["budget","goals","tips","credit"];
+    for(var i=0;i<keys.length;i++){
+        var el=document.getElementById("notif-"+keys[i]);
+        if(el&&prefs[keys[i]]!==undefined)el.checked=prefs[keys[i]];
+    }
+}
+
+/* ── Data ────────────────────────────────────────────── */
+function exportData(){
+    if(!currentUser)return;
+    var all=loadTx();var txs=all[currentUser.id]||[];
+    if(!txs.length){showToast("No transactions to export.","info");return;}
+    var lines=["Date,Description,Category,Type,Amount"];
+    for(var i=0;i<txs.length;i++){
+        var t=txs[i];
+        lines.push(t.date+","+JSON.stringify(t.desc)+","+t.cat+","+t.type+","+t.amt);
+    }
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([lines.join("\n")],{type:"text/csv"}));
+    a.download="degreecents_transactions.csv";a.click();
+    showToast("Export started.","success");
+}
+function clearTransactions(){
+    if(!confirm("Clear all transactions? Cannot be undone."))return;
+    var all=loadTx();delete all[currentUser.id];saveTx(all);
+    showToast("Transactions cleared.","info");calcStorageSize();
+}
+function clearGoals(){
+    if(!confirm("Clear all goals? Cannot be undone."))return;
+    var all=loadGoals();delete all[currentUser.id];saveGoals(all);
+    showToast("Goals cleared.","info");calcStorageSize();
+}
+function calcStorageSize(){
+    var total=0;
+    for(var k in localStorage){if(localStorage.hasOwnProperty(k))total+=(localStorage[k].length+k.length)*2;}
+    var el=document.getElementById("storage-size");
+    if(el)el.textContent=(total/1024).toFixed(1)+" KB";
+}
+
+/* ── Restore saved settings ──────────────────────────── */
+function restoreSavedSettings(){
+    /* Theme */
+    var theme=localStorage.getItem("dc_theme");
+    if(theme){var tb=document.getElementById("btn-"+theme);if(tb)setTheme(theme,tb);}
+
+    /* Font size */
+    var fs=localStorage.getItem("dc_font_size");
+    if(fs){var rng=document.getElementById("fontSizeRange");if(rng)rng.value=fs;setFontSize(fs);}
+
+    /* Font family — apply via CSS variable */
+    var sf=localStorage.getItem("dc_font");
+    var sstack=localStorage.getItem("dc_font_stack");
+    if(sf&&sstack){
+        currentFont=sf;
+        document.documentElement.style.setProperty("--body-font",sstack);
+        document.body.style.fontFamily=sstack;
+        var lbl=document.getElementById("font-btn-label");
+        if(lbl){lbl.textContent=sf;lbl.style.fontFamily=sstack;}
+    }
+
+    /* Accent colour */
+    var hex=localStorage.getItem("dc_accent_hex");
+    if(hex)applyAccent(hex);
+}
+
+/* ── Init ────────────────────────────────────────────── */
+document.addEventListener("DOMContentLoaded",function(){
+    if(!currentUser){window.location.href="/Account/Login";return;}
+
+    /* Swatch click events */
+    var sw=document.querySelectorAll(".c-swatch");
+    for(var i=0;i<sw.length;i++){
+        (function(s){s.addEventListener("click",function(){applyAccent(s.dataset.hex);});})(sw[i]);
+    }
+
+    loadAccountPanel();
+    loadNotifPrefs();
+    restoreSavedSettings();
+    calcStorageSize();
+    renderFontOptions();
+});
+</script>

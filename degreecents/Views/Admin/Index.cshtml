@@ -1,0 +1,657 @@
+@{
+    ViewData["Title"] = "Admin Panel";
+    ViewBag.ActivePage = "Admin";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .sidebar, .sidebar-section { overflow: visible !important; }
+    .sidebar-link { position: relative !important; overflow: visible !important; }
+
+    .page-title { font-family:'Fraunces',serif; font-size:1.6rem; font-weight:700; margin:0; }
+    .page-sub   { font-size:0.84rem; color:var(--text-muted); margin:0.25rem 0 0; }
+
+    /* Stats */
+    .stat-grid { display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin:1.5rem 0; }
+
+    /* Tabs */
+    .tabs { display:flex; gap:0.4rem; border-bottom:1px solid var(--border); margin-bottom:1.5rem; }
+    .tab-btn {
+        padding:0.6rem 1.1rem; font-size:0.84rem; font-weight:600;
+        border:none; background:none; color:var(--text-muted); cursor:pointer;
+        font-family:var(--body-font); border-bottom:2px solid transparent;
+        margin-bottom:-1px; transition:all 0.15s; border-radius:6px 6px 0 0;
+    }
+    .tab-btn:hover { color:var(--text); }
+    .tab-btn.active { color:var(--gold); border-bottom-color:var(--gold); }
+    .tab-panel { display:none; }
+    .tab-panel.active { display:block; }
+
+    /* Table */
+    .admin-table { width:100%; border-collapse:collapse; }
+    .admin-table th {
+        font-size:0.7rem; text-transform:uppercase; letter-spacing:0.07em;
+        color:var(--text-muted); text-align:left; padding:0.7rem 1rem;
+        border-bottom:1px solid var(--border); background:var(--card2);
+        white-space:nowrap;
+    }
+    .admin-table td { padding:0.8rem 1rem; border-bottom:1px solid var(--border); font-size:0.84rem; vertical-align:middle; }
+    .admin-table tr:last-child td { border-bottom:none; }
+    .admin-table tbody tr:hover td { background:var(--card2); }
+
+    .role-badge { padding:0.18rem 0.55rem; border-radius:99px; font-size:0.7rem; font-weight:700; text-transform:uppercase; }
+    .role-badge.admin { background:rgba(201,168,76,0.15); color:var(--gold); }
+    .role-badge.user  { background:rgba(255,255,255,0.06); color:var(--text-muted); }
+
+    .act-btn {
+        padding:0.28rem 0.65rem; border-radius:6px; font-size:0.77rem; font-weight:600;
+        cursor:pointer; border:1px solid var(--border); background:var(--card2);
+        color:var(--text); font-family:var(--body-font); transition:all 0.15s;
+    }
+    .act-btn:hover       { border-color:var(--gold); color:var(--gold); }
+    .act-btn.del:hover   { border-color:var(--danger); color:var(--danger); }
+    .act-btn + .act-btn  { margin-left:0.35rem; }
+
+    /* Search bar */
+    .search-row { display:flex; gap:0.75rem; margin-bottom:1.25rem; align-items:center; flex-wrap:wrap; }
+    .search-row input  { flex:1; min-width:180px; }
+    .search-row select { width:160px; }
+
+    /* Modal */
+    .m-overlay {
+        display:none; position:fixed; inset:0; background:rgba(0,0,0,0.65);
+        z-index:500; align-items:center; justify-content:center; padding:1rem;
+    }
+    .m-overlay.open { display:flex; }
+    .m-box {
+        background:var(--card); border:1px solid var(--border-light);
+        border-radius:16px; padding:2rem; width:100%; max-width:440px;
+        box-shadow:none;
+    }
+    .m-box h3 { font-size:1.05rem; font-weight:700; margin:0 0 1.25rem; }
+    .m-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:1.25rem; }
+    .m-close { background:none; border:none; color:var(--text-muted); font-size:1.4rem; cursor:pointer; line-height:1; padding:0; }
+    .m-close:hover { color:var(--text); }
+
+    /* Log */
+    .log-row { display:flex; justify-content:space-between; align-items:flex-start; padding:0.8rem 0; border-bottom:1px solid var(--border); font-size:0.84rem; }
+    .log-row:last-child { border-bottom:none; }
+    .log-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; margin-top:5px; margin-right:0.7rem; }
+    .log-dot.green { background:var(--success); }
+    .log-dot.gold  { background:var(--gold); }
+    .log-dot.red   { background:var(--danger); }
+    .log-time { font-size:0.73rem; color:var(--text-muted); white-space:nowrap; margin-left:1rem; }
+
+    /* System */
+    .sys-row { display:flex; justify-content:space-between; align-items:center; padding:1rem 0; border-bottom:1px solid var(--border); }
+    .sys-row:last-child { border-bottom:none; }
+    .sys-label { font-size:0.87rem; font-weight:500; }
+    .sys-desc  { font-size:0.77rem; color:var(--text-muted); margin-top:0.2rem; }
+
+    .empty-msg { text-align:center; padding:2.5rem 1rem; color:var(--text-muted); font-size:0.86rem; }
+
+    @@media (max-width: 768px) {
+        /* ── Stat grid: 2 cols on mobile ── */
+        .stat-grid { grid-template-columns: 1fr 1fr !important; gap: 0.6rem !important; margin: 0.85rem 0 !important; }
+        .stat-grid .card { padding: 0.75rem !important; }
+        .stat-grid .stat-value { font-size: 1.2rem !important; }
+        .stat-grid .card-label { font-size: 0.62rem !important; }
+
+        /* ── Tabs: scrollable, no wrap ── */
+        .tabs {
+            overflow-x: auto !important;
+            -webkit-overflow-scrolling: touch;
+            flex-wrap: nowrap !important;
+            gap: 0 !important;
+            border-bottom: 1px solid var(--border);
+            margin-bottom: 1rem !important;
+            padding-bottom: 0 !important;
+        }
+        .tab-btn {
+            flex-shrink: 0 !important;
+            font-size: 0.78rem !important;
+            padding: 0.55rem 0.85rem !important;
+            white-space: nowrap;
+        }
+
+        /* ── Search row: stack vertically ── */
+        .search-row {
+            flex-direction: column !important;
+            gap: 0.5rem !important;
+            margin-bottom: 0.85rem !important;
+        }
+        .search-row input,
+        .search-row select,
+        .search-row .btn { width: 100% !important; min-width: 0 !important; }
+
+        /* ── Table card: full bleed, scrollable ── */
+        #tab-users.card { padding: 0.75rem !important; }
+        #tab-users [style*="overflow-x"] { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+
+        /* ── Admin table: hide non-essential columns ── */
+        .admin-table th:nth-child(4),
+        .admin-table td:nth-child(4),
+        .admin-table th:nth-child(5),
+        .admin-table td:nth-child(5) { display: none !important; }
+
+        .admin-table th { font-size: 0.62rem !important; padding: 0.55rem 0.6rem !important; }
+        .admin-table td { font-size: 0.78rem !important; padding: 0.6rem 0.6rem !important; }
+
+        .act-btn { font-size: 0.7rem !important; padding: 0.22rem 0.45rem !important; }
+        .act-btn + .act-btn { margin-left: 0.2rem !important; }
+
+        /* ── Activity log ── */
+        #tab-activity.card { padding: 0.75rem !important; }
+        .log-row { flex-wrap: wrap; gap: 0.25rem; }
+        .log-time { font-size: 0.66rem !important; margin-left: 0 !important; width: 100%; }
+
+        /* ── System rows: stack ── */
+        #tab-system .card { padding: 0.85rem !important; }
+        .sys-row { flex-direction: column !important; align-items: flex-start !important; gap: 0.6rem !important; }
+        .sys-row .act-btn { width: 100% !important; text-align: center; justify-content: center; }
+
+        /* ── Modals: slide up from bottom ── */
+        .m-overlay { align-items: flex-end !important; padding: 0 !important; }
+        .m-box {
+            border-radius: 20px 20px 0 0 !important;
+            max-width: 100% !important; width: 100% !important;
+            padding: 1.4rem 1.1rem 2rem !important;
+            max-height: 88vh; overflow-y: auto;
+        }
+
+        /* ── Page header ── */
+        .page-title { font-size: 1.25rem !important; }
+        .page-sub   { font-size: 0.78rem !important; }
+        .flex-between { flex-wrap: wrap; gap: 0.5rem; }
+        .role-badge { font-size: 0.72rem !important; padding: 0.3rem 0.7rem !important; }
+    }
+
+    /* ── Very small screens ── */
+    @@media (max-width: 380px) {
+        .stat-grid { grid-template-columns: 1fr 1fr !important; }
+        .admin-table th:nth-child(3),
+        .admin-table td:nth-child(3) { display: none !important; }
+    }
+</style>
+
+<div class="app-layout">
+    @await Html.PartialAsync("_Sidebar")
+    <div class="main-content">
+
+        <!-- Access denied -->
+        <div id="access-denied" style="display:none;text-align:center;padding:4rem 1rem;">
+            <h2 style="margin-bottom:0.5rem;font-family:'Fraunces',serif;">Access Denied</h2>
+            <p style="color:var(--text-muted);">You need admin privileges to view this page.</p>
+            <a href="/Dashboard" class="btn btn-primary" style="margin-top:1.5rem;display:inline-flex;">Go to Dashboard</a>
+        </div>
+
+        <!-- Admin content -->
+        <div id="admin-content" style="display:none;">
+
+            <div class="flex-between" style="margin-bottom:0.25rem;">
+                <div>
+                    <h1 class="page-title">Platform Management</h1>
+                    <p class="page-sub">Manage users, view activity and control platform settings</p>
+                </div>
+                <span class="role-badge admin" style="font-size:0.82rem;padding:0.4rem 1rem;">Admin</span>
+            </div>
+
+            <!-- Stats -->
+            <div class="stat-grid" id="admin-stats">
+                <div class="card">
+                    <div class="card-label">Total Users</div>
+                    <div class="stat-value text-gold" id="stat-users">0</div>
+                    <div class="stat-sub">Registered accounts</div>
+                </div>
+                <div class="card">
+                    <div class="card-label">Active Users</div>
+                    <div class="stat-value" id="stat-active">0</div>
+                    <div class="stat-sub">Have transactions</div>
+                </div>
+                <div class="card">
+                    <div class="card-label">Total Balance</div>
+                    <div class="stat-value" id="stat-balance">R 0</div>
+                    <div class="stat-sub">Across all users</div>
+                </div>
+                <div class="card">
+                    <div class="card-label">Admin Accounts</div>
+                    <div class="stat-value" id="stat-admins">0</div>
+                    <div class="stat-sub">With full access</div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="tabs">
+                <button class="tab-btn active" onclick="switchTab('users',this)">Users</button>
+                <button class="tab-btn" onclick="switchTab('activity',this)">Activity Log</button>
+                <button class="tab-btn" onclick="switchTab('system',this)">System</button>
+            </div>
+
+            <!-- Users panel -->
+            <div id="tab-users" class="tab-panel active card" style="padding:1.5rem;">
+                <div class="search-row">
+                    <input type="text" class="form-control" id="user-search" placeholder="Search by name or email…" oninput="renderUsers()">
+                    <select class="form-control" id="role-filter" onchange="renderUsers()">
+                        <option value="">All roles</option>
+                        <option value="admin">Admin only</option>
+                        <option value="user">Users only</option>
+                    </select>
+                    <button class="btn btn-primary" style="white-space:nowrap;" onclick="openAdd()">+ Add User</button>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Role</th>
+                                <th>Bank</th>
+                                <th>Joined</th>
+                                <th style="text-align:right;">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-tbody"></tbody>
+                    </table>
+                    <div id="users-empty" class="empty-msg" style="display:none;">No users match your search.</div>
+                </div>
+            </div>
+
+            <!-- Activity panel -->
+            <div id="tab-activity" class="tab-panel card" style="padding:1.5rem;">
+                <div class="flex-between mb-3">
+                    <span class="card-title">Recent Activity</span>
+                    <button class="act-btn" onclick="clearLog()">Clear Log</button>
+                </div>
+                <div id="log-list"></div>
+            </div>
+
+            <!-- System panel -->
+            <div id="tab-system" class="tab-panel">
+                <div class="card" style="padding:1.5rem;margin-bottom:1.25rem;">
+                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">Data Management</div>
+                    <div class="sys-row">
+                        <div>
+                            <div class="sys-label">Export All User Data</div>
+                            <div class="sys-desc">Download a JSON snapshot of all users (passwords excluded)</div>
+                        </div>
+                        <button class="act-btn" onclick="exportData()">Export JSON</button>
+                    </div>
+                    <div class="sys-row">
+                        <div>
+                            <div class="sys-label">Reset All Transactions</div>
+                            <div class="sys-desc">Wipes every transaction for every user. Cannot be undone.</div>
+                        </div>
+                        <button class="act-btn del" onclick="confirmResetTx()">Reset Transactions</button>
+                    </div>
+                    <div class="sys-row">
+                        <div>
+                            <div class="sys-label">Delete All User Accounts</div>
+                            <div class="sys-desc">Deletes all non-admin accounts permanently.</div>
+                        </div>
+                        <button class="act-btn del" onclick="confirmNuke()">Delete All Users</button>
+                    </div>
+                </div>
+                <div class="card" style="padding:1.5rem;">
+                    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.1em;color:var(--text-muted);margin-bottom:1rem;padding-bottom:0.75rem;border-bottom:1px solid var(--border);">Platform Info</div>
+                    <div class="sys-row"><div class="sys-label">Version</div><span style="font-size:0.84rem;color:var(--text-muted);">Degree Cents v1.0 — Phase 2</span></div>
+                    <div class="sys-row"><div class="sys-label">Storage Engine</div><span style="font-size:0.84rem;color:var(--text-muted);">localStorage (client-side prototype)</span></div>
+                    <div class="sys-row"><div class="sys-label">Logged in as</div><span id="sys-me" style="font-size:0.84rem;color:var(--gold);">—</span></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="modal-edit" class="m-overlay">
+    <div class="m-box">
+        <div class="m-head">
+            <h3 style="margin:0;">✏️ Edit User</h3>
+            <button class="m-close" onclick="closeModal('modal-edit')">×</button>
+        </div>
+        <input type="hidden" id="edit-id">
+        <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="edit-name" class="form-control">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" id="edit-email" class="form-control">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Role</label>
+            <select id="edit-role" class="form-control">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label class="form-label">Monthly Income (ZAR)</label>
+            <input type="number" id="edit-income" class="form-control">
+        </div>
+        <div class="form-group">
+            <label class="form-label">New Password <span style="color:var(--text-muted);font-weight:400;">(leave blank to keep current)</span></label>
+            <input type="password" id="edit-pass" class="form-control" placeholder="New password…">
+        </div>
+        <div style="display:flex;gap:0.75rem;margin-top:1.25rem;">
+            <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-edit')">Cancel</button>
+            <button class="btn btn-primary" style="flex:2;" onclick="saveEdit()">Save Changes</button>
+        </div>
+    </div>
+</div>
+
+<!-- Add Modal -->
+<div id="modal-add" class="m-overlay">
+    <div class="m-box">
+        <div class="m-head">
+            <h3 style="margin:0;">➕ Add New User</h3>
+            <button class="m-close" onclick="closeModal('modal-add')">×</button>
+        </div>
+        <div id="add-err" class="alert alert-danger" style="display:none;"></div>
+        <div class="form-group">
+            <label class="form-label">Full Name</label>
+            <input type="text" id="add-name" class="form-control" placeholder="Jane Smith">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Email</label>
+            <input type="email" id="add-email" class="form-control" placeholder="u12345678@tuks.co.za">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Password</label>
+            <input type="password" id="add-pass" class="form-control" placeholder="Min. 8 characters">
+        </div>
+        <div class="form-group">
+            <label class="form-label">Role</label>
+            <select id="add-role" class="form-control">
+                <option value="user">User</option>
+                <option value="admin">Admin</option>
+            </select>
+        </div>
+        <div style="display:flex;gap:0.75rem;margin-top:1.25rem;">
+            <button class="btn btn-outline" style="flex:1;" onclick="closeModal('modal-add')">Cancel</button>
+            <button class="btn btn-primary" style="flex:2;" onclick="saveNewUser()">Create User</button>
+        </div>
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    if (!currentUser) { window.location.href = '/Account/Login'; return; }
+    if (currentUser.role !== 'admin') {
+        document.getElementById('access-denied').style.display = 'block';
+        return;
+    }
+    document.getElementById('admin-content').style.display = 'block';
+    document.getElementById('sys-me').textContent = currentUser.name + ' (' + currentUser.email + ')';
+    refreshAll();
+});
+
+function refreshAll() { loadStats(); renderUsers(); renderLog(); }
+
+/* Modal helpers — simple, no event.target tricks */
+function openModal(id)  { document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+/* Close on backdrop click */
+document.addEventListener('click', function(e) {
+    ['modal-edit','modal-add'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (e.target === el) closeModal(id);
+    });
+});
+
+/* Tabs */
+function switchTab(name, btn) {
+    document.querySelectorAll('.tab-btn').forEach(function(t){ t.classList.remove('active'); });
+    document.querySelectorAll('.tab-panel').forEach(function(p){ p.classList.remove('active'); });
+    btn.classList.add('active');
+    document.getElementById('tab-' + name).classList.add('active');
+}
+
+/* Stats */
+function loadStats() {
+    var members = loadMembers();
+    var allTx = loadTx();
+    var totalBal = 0, activeCount = 0;
+    members.forEach(function(m) {
+        var txs = allTx[m.id] || [];
+        if (txs.length > 0) activeCount++;
+        var inc  = txs.filter(function(t){ return t.type==='income'; }).reduce(function(s,t){ return s+t.amt; }, 0) || m.income || 0;
+        var spent= txs.filter(function(t){ return t.type==='expense'; }).reduce(function(s,t){ return s+t.amt; }, 0);
+        totalBal += (inc - spent);
+    });
+    document.getElementById('stat-users').textContent   = members.length;
+    document.getElementById('stat-active').textContent  = activeCount;
+    document.getElementById('stat-balance').textContent = 'R ' + totalBal.toLocaleString('en-ZA');
+    document.getElementById('stat-admins').textContent  = members.filter(function(m){ return m.role==='admin'; }).length;
+}
+
+/* Users table */
+function renderUsers() {
+    var search = (document.getElementById('user-search').value || '').toLowerCase().trim();
+    var roleF  = document.getElementById('role-filter').value;
+    var members = loadMembers();
+
+    if (search) members = members.filter(function(m) {
+        return (m.name||'').toLowerCase().includes(search) ||
+               (m.email||'').toLowerCase().includes(search) ||
+               false;
+    });
+    if (roleF) members = members.filter(function(m){ return m.role === roleF; });
+
+    var tbody = document.getElementById('users-tbody');
+    var empty = document.getElementById('users-empty');
+
+    if (members.length === 0) {
+        tbody.innerHTML = '';
+        empty.style.display = 'block';
+        return;
+    }
+    empty.style.display = 'none';
+
+    tbody.innerHTML = members.map(function(m) {
+        var joined = m.joined ? new Date(m.joined).toLocaleDateString('en-ZA') : '—';
+        var isSelf = m.id === currentUser.id;
+        return '<tr>' +
+            '<td><strong>' + escHtml(m.name) + '</strong>' + (isSelf ? ' <span style="font-size:0.72rem;color:var(--gold);">(you)</span>' : '') + '</td>' +
+            '<td style="color:var(--text-muted);">' + escHtml(m.email) + '</td>' +
+            '<td><span class="role-badge ' + m.role + '">' + m.role + '</span></td>' +
+            '<td>' + escHtml(m.bank || '—') + '</td>' +
+            '<td style="color:var(--text-muted);font-size:0.79rem;">' + joined + '</td>' +
+            '<td style="text-align:right;">' +
+                '<button class="act-btn" onclick="openEdit(\'' + m.id + '\')">Edit</button>' +
+                (!isSelf ? '<button class="act-btn del" onclick="deleteUser(\'' + m.id + '\')">Delete</button>' : '') +
+            '</td>' +
+        '</tr>';
+    }).join('');
+}
+
+function escHtml(s) {
+    return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* Edit */
+function openEdit(id) {
+    var members = loadMembers();
+    var user = members.find(function(m){ return m.id === id; });
+    if (!user) { showToast('User not found.', 'error'); return; }
+    document.getElementById('edit-id').value     = user.id;
+    document.getElementById('edit-name').value   = user.name || '';
+    document.getElementById('edit-email').value  = user.email || '';
+    document.getElementById('edit-role').value   = user.role || 'user';
+    document.getElementById('edit-income').value = user.income || '';
+    document.getElementById('edit-pass').value   = '';
+    openModal('modal-edit');
+}
+
+function saveEdit() {
+    var id = document.getElementById('edit-id').value;
+    if (!id) { showToast('No user selected.', 'error'); return; }
+
+    var members = loadMembers();
+    var idx = members.findIndex(function(m){ return m.id === id; });
+    if (idx === -1) { showToast('User not found.', 'error'); return; }
+
+    var user = members[idx];
+
+    var newName   = document.getElementById('edit-name').value.trim();
+    var newEmail  = document.getElementById('edit-email').value.trim();
+    var newRole   = document.getElementById('edit-role').value;
+    var newIncome = parseFloat(document.getElementById('edit-income').value);
+    var newPass   = document.getElementById('edit-pass').value;
+
+    if (!newName || !newEmail) { showToast('Name and email are required.', 'error'); return; }
+
+    /* Check email uniqueness (excluding self) */
+    var emailTaken = members.some(function(m){ return m.id !== id && (m.email||'').toLowerCase() === newEmail.toLowerCase(); });
+    if (emailTaken) { showToast('That email is already used by another account.', 'error'); return; }
+
+    user.name      = newName;
+    user.email     = newEmail;
+    user.role      = newRole;
+    if (!isNaN(newIncome)) user.income = newIncome;
+    if (newPass.length >= 8) user.password = newPass;
+    else if (newPass.length > 0 && newPass.length < 8) { showToast('Password must be at least 8 characters.', 'error'); return; }
+
+    members[idx] = user;
+    saveMembers(members);
+
+    /* Keep session up to date if editing self */
+    if (id === currentUser.id) {
+        currentUser = user;
+        localStorage.setItem('dc_currentUser', JSON.stringify(user));
+    }
+
+    addLog('Edited user: ' + user.name + ' (' + user.email + ')', 'gold');
+    closeModal('modal-edit');
+    showToast('User updated successfully.', 'success');
+    refreshAll();
+}
+
+/* Delete */
+function deleteUser(id) {
+    var members = loadMembers();
+    var user = members.find(function(m){ return m.id === id; });
+    if (!user) return;
+    if (id === currentUser.id) { showToast("You can't delete your own account.", 'error'); return; }
+    if (!confirm('Delete "' + user.name + '"? This will remove their account and all their data. This cannot be undone.')) return;
+
+    saveMembers(members.filter(function(m){ return m.id !== id; }));
+    // Also clean up their transactions, goals and learn progress
+    var allTx = loadTx(); delete allTx[id]; saveTx(allTx);
+    var allGoals = loadGoals(); delete allGoals[id]; saveGoals(allGoals);
+    localStorage.removeItem('dc_read_modules_' + id);
+
+    var allTx = loadTx(); delete allTx[id]; saveTx(allTx);
+    var allGoals = loadGoals(); delete allGoals[id]; saveGoals(allGoals);
+
+    addLog('Deleted account: ' + user.name + ' (' + user.email + ')', 'red');
+    showToast(user.name + ' has been deleted.', 'info');
+    refreshAll();
+}
+
+/* Add */
+function openAdd() {
+    document.getElementById('add-err').style.display = 'none';
+    ['add-name','add-email','add-pass'].forEach(function(id){ document.getElementById(id).value = ''; });
+    document.getElementById('add-role').value = 'user';
+    openModal('modal-add');
+}
+
+function saveNewUser() {
+    var name   = document.getElementById('add-name').value.trim();
+    var email  = document.getElementById('add-email').value.trim();
+    var pass   = document.getElementById('add-pass').value;
+    var role   = document.getElementById('add-role').value;
+    var errEl  = document.getElementById('add-err');
+
+    function showErr(msg) { errEl.textContent = msg; errEl.style.display = 'block'; }
+
+    if (!name || !email || !pass) { showErr('All fields are required.'); return; }
+    if (pass.length < 8) { showErr('Password must be at least 8 characters.'); return; }
+
+    var members = loadMembers();
+    if (members.find(function(m){ return (m.email||'').toLowerCase() === email.toLowerCase(); }))
+        { showErr('That email is already registered.'); return; }
+
+    var newUser = {
+        id: 'u_' + Date.now(), name: name, email: email,
+        password: pass, role: role, bank: 'Standard Bank', funding: 'NSFAS Bursary',
+        income: 0, goal: '', joined: new Date().toISOString(), creditScore: 450
+    };
+    members.push(newUser);
+    saveMembers(members);
+
+    errEl.style.display = 'none';
+    addLog('Admin created user: ' + name + ' as ' + role, 'green');
+    closeModal('modal-add');
+    showToast(name + ' created successfully.', 'success');
+    refreshAll();
+}
+
+/* Activity log */
+function getLog()    { return JSON.parse(localStorage.getItem('dc_admin_log') || '[]'); }
+function saveLog(l)  { localStorage.setItem('dc_admin_log', JSON.stringify(l)); }
+function addLog(msg, type) {
+    var log = getLog();
+    log.unshift({ msg: msg, type: type, time: new Date().toLocaleString('en-ZA'), by: currentUser ? currentUser.name : 'Admin' });
+    if (log.length > 100) log.pop();
+    saveLog(log);
+}
+function renderLog() {
+    var log = getLog();
+    var el  = document.getElementById('log-list');
+    if (log.length === 0) { el.innerHTML = '<div class="empty-msg">No activity recorded yet.</div>'; return; }
+    el.innerHTML = log.map(function(e) {
+        return '<div class="log-row">' +
+            '<div style="display:flex;align-items:flex-start;">' +
+                '<div class="log-dot ' + e.type + '"></div>' +
+                '<div><div>' + escHtml(e.msg) + '</div>' +
+                '<div style="font-size:0.73rem;color:var(--text-muted);margin-top:2px;">by ' + escHtml(e.by) + '</div></div>' +
+            '</div>' +
+            '<span class="log-time">' + e.time + '</span>' +
+        '</div>';
+    }).join('');
+}
+function clearLog() {
+    if (!confirm('Clear the activity log?')) return;
+    saveLog([]);
+    renderLog();
+    showToast('Log cleared.', 'info');
+}
+
+/* System */
+function exportData() {
+    var members = loadMembers().map(function(m) {
+        var copy = Object.assign({}, m); delete copy.password; return copy;
+    });
+    var blob = new Blob([JSON.stringify(members, null, 2)], { type:'application/json' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'degreecents_users.json'; a.click();
+    URL.revokeObjectURL(a.href);
+    addLog('Exported user data to JSON', 'gold'); renderLog();
+}
+function confirmResetTx() {
+    if (!confirm('Reset ALL transaction data for ALL users? This cannot be undone.')) return;
+    saveTx({});
+    addLog('Admin reset all transaction data', 'red');
+    showToast('All transaction data cleared.', 'info');
+    refreshAll();
+}
+function confirmNuke() {
+    if (!confirm('Delete ALL non-admin accounts? This is permanent and cannot be undone.')) return;
+    var admins = loadMembers().filter(function(m){ return m.role==='admin'; });
+    saveMembers(admins);
+    var adminIds = admins.map(function(m){ return m.id; });
+    var allTx = loadTx();
+    Object.keys(allTx).forEach(function(id){ if (!adminIds.includes(id)) delete allTx[id]; });
+    saveTx(allTx);
+    var allGoals = loadGoals();
+    Object.keys(allGoals).forEach(function(id){ if (!adminIds.includes(id)) delete allGoals[id]; });
+    saveGoals(allGoals);
+    addLog('Admin deleted all non-admin accounts', 'red');
+    showToast('All user accounts deleted.', 'info');
+    refreshAll();
+}
+</script>

@@ -1,0 +1,243 @@
+@{
+    ViewData["Title"] = "Dashboard";
+    ViewBag.ActivePage = "Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .sidebar, .sidebar-section { overflow: visible !important; }
+    .sidebar-link { position: relative !important; overflow: visible !important; }
+
+    .spending-bar { display: flex; flex-direction: column; gap: 0.75rem; }
+    .spending-row { display: flex; flex-direction: column; gap: 0.3rem; }
+    .spending-label { display: flex; justify-content: space-between; font-size: 0.82rem; }
+
+    .mini-ai-card {
+        background: linear-gradient(135deg, #1C1600, #2A2000);
+        border: 1px solid var(--gold-dim);
+        border-radius: var(--radius);
+        padding: 1.25rem;
+    }
+    .goal-summary-item { margin-bottom: 1rem; }
+    .goal-summary-item:last-child { margin-bottom: 0; }
+    .card-link {
+        text-decoration: none;
+        color: inherit;
+        transition: transform 0.2s;
+        display: block;
+    }
+    .card-link:hover { transform: translateY(-3px); }
+
+    @@media (max-width: 768px) {
+        /* Override inline flex columns to stack */
+        .grid-2 > div[style*="flex-direction:column"] {
+            min-width: 0 !important;
+        }
+        /* Dashboard header */
+        .page-header .flex-between { align-items: flex-start !important; }
+        /* Stat cards 2-col */
+        .grid-4 { grid-template-columns: 1fr 1fr !important; gap: 0.6rem !important; }
+        /* Spending breakdown */
+        .spending-bar { gap: 0.4rem !important; }
+        .spending-label { font-size: 0.78rem !important; }
+        /* AI tip card */
+        .mini-ai-card { padding: 0.85rem !important; }
+        .mini-ai-card p { font-size: 0.82rem !important; }
+    }
+</style>
+
+<div class="app-layout">
+    @await Html.PartialAsync("_Sidebar")
+
+    <div class="main-content">
+        <div class="page-header" style="padding-top:0;border:none;margin-bottom:1.5rem;">
+            <div class="flex-between">
+                <div>
+                    <p class="text-muted" style="font-size:0.8rem;text-transform:uppercase;letter-spacing:0.06em;">Financial Overview</p>
+                    <h1 id="dash-name" style="font-family:'Fraunces',serif;font-size:1.6rem;font-weight:700;">Loading...</h1>
+                </div>
+                <div class="flex gap-2">
+                    <span class="badge badge-gold" id="dash-bank-badge">Linked</span>
+                    <span class="badge badge-success">April 2026</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid-4 fade-up mb-3">
+            <div class="card stat-card-balance">
+                <div class="card-label">Total Balance</div>
+                <div class="stat-value text-gold" id="d-balance">R 0</div>
+                <div class="stat-sub text-success">Available</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Monthly Income</div>
+                <div class="stat-value" id="d-income">R 0</div>
+                <div class="stat-sub" id="d-fund-type">Student</div>
+            </div>
+            <div class="card">
+                <div class="card-label">Spent This Month</div>
+                <div class="stat-value text-danger" id="d-spent">R 0</div>
+                <div class="stat-sub" id="d-spent-pct">0% of budget</div>
+            </div>
+            <a href="/Credit" class="card card-gold card-link">
+                <div class="card-label" style="color:var(--gold-dim);">Credit Score</div>
+                <div class="stat-value text-gold" id="d-credit">--</div>
+                <div class="stat-sub" style="color:var(--gold-dim);">View Education</div>
+            </a>
+        </div>
+
+        <div class="grid-2 fade-up delay-1">
+            <div style="display:flex;flex-direction:column;gap:1.5rem;">
+                <div class="card">
+                    <div class="flex-between mb-3">
+                        <span class="card-title">Spending Breakdown</span>
+                        <a href="/Budget" style="font-size:0.75rem;color:var(--gold);text-decoration:none;">Details</a>
+                    </div>
+                    <div class="spending-bar" id="spend-breakdown">
+                        <p class="text-muted" style="font-size:.82rem">No expenses recorded.</p>
+                    </div>
+                </div>
+                <div class="mini-ai-card">
+                    <div class="flex-between mb-2">
+                        <span style="font-size:0.75rem;text-transform:uppercase;color:var(--gold);">Financial Tip</span>
+                    </div>
+                    <p style="font-size:0.87rem;line-height:1.6;" id="ai-tip">Analysing your data...</p>
+                </div>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:1.5rem;">
+                <div class="card">
+                    <div class="flex-between mb-3">
+                        <span class="card-title">Savings Progress</span>
+                        <a href="/Goals" style="font-size:0.75rem;color:var(--gold);text-decoration:none;">View All</a>
+                    </div>
+                    <div id="goals-summary-list">
+                        <p class="text-muted" style="font-size:.82rem">No goals set yet.</p>
+                    </div>
+                </div>
+                <div class="card">
+                    <div class="flex-between mb-2">
+                        <span class="card-title">Recent Activity</span>
+                    </div>
+                    <div class="tx-list" id="dash-tx-list">
+                        <p class="text-muted" style="font-size:.82rem">No recent activity.</p>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        if (!currentUser) { window.location.href = '/Account/Login'; return; }
+
+        const allTx = loadTx();
+        const txs = (allTx[currentUser.id] || []).slice().reverse();
+        const calculatedIncome = txs.filter(t => t.type === 'income').reduce((s,t) => s + t.amt, 0);
+        const income = calculatedIncome > 0 ? calculatedIncome : (currentUser.income || 0);
+        const spent  = txs.filter(t => t.type === 'expense').reduce((s,t) => s + t.amt, 0);
+        const rawBalance = income - spent;
+        const balance = Math.max(0, rawBalance);
+        const isOverspent = rawBalance < 0;
+        const overspentAmt = isOverspent ? Math.abs(rawBalance) : 0;
+        const score = currentUser.creditScore || 450;
+
+        document.getElementById('dash-name').textContent    = currentUser.name.split(' ')[0] + "'s Overview";
+        document.getElementById('dash-bank-badge').textContent = (currentUser.bank || 'Standard Bank');
+        const balEl = document.getElementById('d-balance');
+        if (isOverspent) {
+            balEl.textContent = 'R 0';
+            balEl.className = 'stat-value text-danger';
+            // Show overspent warning if not already shown
+            var existWarn = document.getElementById('overspent-warn');
+            if (!existWarn) {
+                var warn = document.createElement('div');
+                warn.id = 'overspent-warn';
+                warn.className = 'alert alert-danger';
+                warn.style.cssText = 'margin-top:0.75rem;font-size:0.82rem;';
+                warn.innerHTML = '⚠️ You\'ve overspent by <strong>R ' + overspentAmt.toLocaleString() + '</strong> this month. Add income or reduce expenses.';
+                balEl.parentElement.appendChild(warn);
+            }
+        } else {
+            balEl.textContent = 'R ' + balance.toLocaleString();
+            balEl.className = 'stat-value text-gold';
+            var existWarn2 = document.getElementById('overspent-warn');
+            if (existWarn2) existWarn2.remove();
+        }
+        document.getElementById('d-income').textContent    = 'R ' + income.toLocaleString();
+        document.getElementById('d-spent').textContent     = 'R ' + spent.toLocaleString();
+        document.getElementById('d-credit').textContent    = score;
+        document.getElementById('d-fund-type').textContent = currentUser.funding || 'Student';
+
+        const spentPct = income > 0 ? Math.min(100, Math.round((spent / income) * 100)) : 0;
+        document.getElementById('d-spent-pct').textContent = spentPct + '% of income spent';
+
+        // Spending breakdown
+        const breakdownEl = document.getElementById('spend-breakdown');
+        var expenses = [];
+        for (var ei=0; ei<txs.length; ei++) { if (txs[ei].type === 'expense') expenses.push(txs[ei]); }
+        var totalExp = 0;
+        for (var ei2=0; ei2<expenses.length; ei2++) totalExp += expenses[ei2].amt;
+        if (!totalExp) totalExp = 1;
+        var cats = {};
+        for (var ei3=0; ei3<expenses.length; ei3++) { var et=expenses[ei3]; cats[et.cat] = (cats[et.cat]||0) + et.amt; }
+        if (Object.keys(cats).length > 0) {
+            var catKeys = Object.keys(cats).slice(0,3);
+            var bHtml = '';
+            for (var ci=0; ci<catKeys.length; ci++) {
+                var cat = catKeys[ci]; var amt = cats[cat];
+                var bpct = Math.round((amt/totalExp)*100);
+                bHtml += '<div class="spending-row">';
+                bHtml += '<div class="spending-label"><span>'+cat+'</span><span>R '+amt+'</span></div>';
+                bHtml += '<div class="progress-bar-wrap"><div class="progress-bar-fill" style="width:'+bpct+'%"></div></div>';
+                bHtml += '</div>';
+            }
+            breakdownEl.innerHTML = bHtml;
+        }
+
+        // Goals summary
+        const goalsSummaryEl = document.getElementById('goals-summary-list');
+        const allGoals = loadGoals();
+        const userGoals = allGoals[currentUser.id] || [];
+        if (userGoals.length > 0) {
+            var gHtml = '';
+            var gSlice = userGoals.slice(0,2);
+            for (var gi=0; gi<gSlice.length; gi++) {
+                var g = gSlice[gi];
+                var gPct = Math.min(100, Math.round((g.current / g.target) * 100));
+                gHtml += '<div class="goal-summary-item">';
+                gHtml += '<div class="flex-between mb-1" style="font-size:0.8rem;">';
+                gHtml += '<span>'+g.name+'</span>';
+                gHtml += '<span class="text-gold">'+gPct+'%</span>';
+                gHtml += '</div>';
+                gHtml += '<div class="progress-bar-wrap" style="height:6px;"><div class="progress-bar-fill" style="width:'+gPct+'%"></div></div>';
+                gHtml += '</div>';
+            }
+            goalsSummaryEl.innerHTML = gHtml;
+        }
+
+        // Recent transactions
+        const txListEl = document.getElementById('dash-tx-list');
+        if (txs.length > 0) {
+            var txHtml = '';
+            var txSlice = txs.slice(0,3);
+            for (var ti=0; ti<txSlice.length; ti++) {
+                var t = txSlice[ti];
+                var tClass = t.type === 'income' ? 'text-success' : 'text-danger';
+                var tSign  = t.type === 'income' ? '+' : '-';
+                txHtml += '<div class="tx-item" style="display:flex;justify-content:space-between;padding:0.8rem 0;border-bottom:1px solid var(--border);">';
+                txHtml += '<span style="font-size:0.85rem;">'+t.desc+'</span>';
+                txHtml += '<span class="'+tClass+'" style="font-weight:bold;">'+tSign+'R'+t.amt+'</span>';
+                txHtml += '</div>';
+            }
+            txListEl.innerHTML = txHtml;
+        }
+
+        if (isOverspent) {
+            document.getElementById('ai-tip').innerHTML = '⚠️ You\'ve overspent by <strong>R ' + overspentAmt.toLocaleString() + '</strong> this month. Consider cutting back on non-essentials or adding an income transaction to balance your budget.';
+        } else {
+            document.getElementById('ai-tip').innerHTML = 'You have <strong>R ' + balance.toLocaleString() + '</strong> remaining this month. Consistent budgeting builds stronger credit over time. Check the Credit Score tab for more information.';
+        }
+    });
+</script>

@@ -1,0 +1,458 @@
+@{
+    ViewData["Title"] = "Credit Score";
+    ViewBag.ActivePage = "Credit";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .sidebar, .sidebar-section { overflow: visible !important; }
+    .sidebar-link { position: relative !important; overflow: visible !important; }
+
+    /* ── Score Ring ── */
+    .score-hero {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 2.5rem 2rem 2rem;
+        position: relative;
+        overflow: hidden;
+    }
+    .score-hero::before {
+        content: '';
+        position: absolute;
+        top: -80px; left: 50%; transform: translateX(-50%);
+        width: 360px; height: 360px;
+        background: radial-gradient(circle, rgba(240,180,41,0.1) 0%, transparent 65%);
+        pointer-events: none;
+    }
+    .score-ring-wrap {
+        position: relative;
+        width: 200px; height: 200px;
+        margin-bottom: 1.25rem;
+    }
+    .score-ring-svg { width: 200px; height: 200px; transform: rotate(-90deg); }
+    .score-ring-bg  { fill: none; stroke: var(--border); stroke-width: 10; }
+    .score-ring-fill {
+        fill: none;
+        stroke-width: 10;
+        stroke-linecap: round;
+        stroke-dasharray: 534;
+        stroke-dashoffset: 534;
+        transition: stroke-dashoffset 1.4s cubic-bezier(0.4,0,0.2,1), stroke 0.6s;
+    }
+    .score-ring-center {
+        position: absolute;
+        inset: 0;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+    }
+    .score-number {
+        font-family: 'Fraunces', serif;
+        font-size: 3rem;
+        font-weight: 700;
+        line-height: 1;
+        color: var(--text);
+    }
+    .score-label {
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--text-muted);
+        margin-top: 0.25rem;
+        font-weight: 600;
+    }
+    .score-band-badge {
+        display: inline-block;
+        padding: 0.35rem 1.1rem;
+        border-radius: 99px;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        margin-bottom: 0.5rem;
+    }
+    .score-subtitle { font-size: 0.85rem; color: var(--text-muted); text-align: center; }
+
+    /* ── Band Bar ── */
+    .band-bar-wrap { padding: 1rem 1.5rem 1.5rem; }
+    .band-bar-title {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.12em;
+        color: var(--text-muted);
+        font-weight: 700;
+        margin-bottom: 0.75rem;
+    }
+    .band-bar {
+        height: 10px;
+        width: 100%;
+        border-radius: 99px;
+        background: linear-gradient(90deg, #EF4444 0%, #F97316 25%, #EAB308 50%, #22C55E 75%, #15803D 100%);
+        position: relative;
+        margin-bottom: 0.5rem;
+    }
+    .band-pointer {
+        position: absolute;
+        top: -5px;
+        width: 20px; height: 20px;
+        background: white;
+        border: 3px solid var(--gold);
+        border-radius: 50%;
+        transform: translateX(-50%);
+        box-shadow:none;
+        transition: left 1.4s cubic-bezier(0.4,0,0.2,1);
+    }
+    .band-labels {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.65rem;
+        color: var(--text-muted);
+        margin-top: 0.5rem;
+    }
+
+    /* ── Factor cards ── */
+    .factors-grid {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .factor-card {
+        background: var(--card2);
+        border: 1px solid var(--border);
+        border-radius: var(--radius);
+        padding: 1.1rem;
+        text-align: center;
+    }
+    .factor-icon {
+        width: 40px; height: 40px;
+        border-radius: 10px;
+        display: flex; align-items: center; justify-content: center;
+        margin: 0 auto 0.6rem;
+        font-size: 1.2rem;
+    }
+    .factor-name { font-size: 0.72rem; font-weight: 700; color: var(--text); margin-bottom: 0.2rem; }
+    .factor-weight { font-size: 0.65rem; color: var(--text-muted); margin-bottom: 0.6rem; }
+    .factor-bar-wrap { height: 4px; background: var(--border); border-radius: 99px; overflow: hidden; }
+    .factor-bar-fill { height: 100%; border-radius: 99px; transition: width 1.2s ease; }
+
+    /* ── Edu cards ── */
+    .edu-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 1.5rem;
+    }
+    .edu-card { border-left: 3px solid var(--gold); }
+    .edu-card h3 {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: var(--gold);
+        margin-bottom: 0.5rem;
+    }
+    .edu-card p { font-size: 0.84rem; line-height: 1.65; }
+
+    /* ── Tips ── */
+    .tips-list { display: flex; flex-direction: column; gap: 0.75rem; }
+    .tip-row {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.75rem;
+        padding: 0.85rem 1rem;
+        background: var(--card2);
+        border-radius: var(--radius-sm);
+        border: 1px solid var(--border);
+    }
+    .tip-icon {
+        width: 32px; height: 32px; flex-shrink: 0;
+        border-radius: 8px;
+        display: flex; align-items: center; justify-content: center;
+        font-size: 1rem;
+    }
+    .tip-text strong { display: block; font-size: 0.84rem; font-weight: 700; color: var(--text); margin-bottom: 0.15rem; }
+    .tip-text span { font-size: 0.78rem; color: var(--text-muted); line-height: 1.5; }
+
+    /* ── Learn CTA ── */
+    .learn-cta {
+        background: linear-gradient(135deg, #130E00, #0B0D12);
+        border: 1px solid rgba(240,180,41,0.25);
+        border-radius: var(--radius);
+        padding: 1.5rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    .learn-cta p { font-size: 0.84rem; color: var(--text-muted); margin-top: 0.25rem; }
+
+    @@media (max-width: 768px) {
+        .factors-grid { grid-template-columns: 1fr 1fr !important; gap: 0.65rem !important; }
+        .edu-grid { grid-template-columns: 1fr !important; gap: 0.75rem !important; }
+        .score-hero { padding: 1.5rem 1rem 1rem !important; }
+        .score-ring-wrap { width: 160px !important; height: 160px !important; }
+        .score-ring-svg { width: 160px !important; height: 160px !important; }
+        .score-number { font-size: 2.2rem !important; }
+        .learn-cta { flex-direction: column; }
+        .learn-cta .btn { width: 100%; justify-content: center; }
+        .band-bar-wrap { padding: 0.75rem 1rem 1rem !important; }
+    }
+    @@media (max-width: 380px) {
+        .factors-grid { grid-template-columns: 1fr !important; }
+    }
+</style>
+
+<div class="app-layout">
+    @await Html.PartialAsync("_Sidebar")
+
+    <div class="main-content">
+
+        <!-- ── Score Ring Card ── -->
+        <div class="card card-gold fade-up" style="margin-bottom:1.25rem;">
+            <div class="score-hero">
+                <div class="score-ring-wrap">
+                    <svg class="score-ring-svg" viewBox="0 0 180 180">
+                        <circle class="score-ring-bg"  cx="90" cy="90" r="80"/>
+                        <circle class="score-ring-fill" id="ringFill" cx="90" cy="90" r="80" stroke="#F0B429"/>
+                    </svg>
+                    <div class="score-ring-center">
+                        <div class="score-number" id="c-score">--</div>
+                        <div class="score-label">out of 999</div>
+                    </div>
+                </div>
+                <div class="score-band-badge" id="bandBadge">Loading...</div>
+                <p class="score-subtitle" id="bandDesc"></p>
+            </div>
+
+            <!-- Band bar -->
+            <div class="band-bar-wrap">
+                <div class="band-bar-title">Where you sit on the SA credit spectrum</div>
+                <div class="band-bar">
+                    <div class="band-pointer" id="bandPointer" style="left:0%"></div>
+                </div>
+                <div class="band-labels">
+                    <span>Poor<br>300–579</span>
+                    <span style="text-align:center">Fair<br>580–669</span>
+                    <span style="text-align:center">Good<br>670–739</span>
+                    <span style="text-align:center">Very Good<br>740–799</span>
+                    <span style="text-align:right">Excellent<br>800–999</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── How your score is calculated ── -->
+        <div class="card fade-up delay-1" style="margin-bottom:1.25rem;">
+            <div style="padding:1rem 1.25rem 0.25rem;">
+                <p style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--gold);font-weight:700;">Score Breakdown</p>
+                <h2 style="font-size:1rem;font-weight:700;margin-bottom:0.25rem;">How your score is calculated</h2>
+                <p style="font-size:0.82rem;color:var(--text-muted);margin-bottom:1rem;">SA credit bureaus (TransUnion, Experian, Compuscan) use 5 factors. Here's exactly what counts.</p>
+            </div>
+            <div class="factors-grid" style="padding:0 1.25rem 1.25rem;">
+                <div class="factor-card">
+                    <div class="factor-icon" style="background:rgba(34,197,94,0.15);">💳</div>
+                    <div class="factor-name">Payment History</div>
+                    <div class="factor-weight">35% of score</div>
+                    <div class="factor-bar-wrap">
+                        <div class="factor-bar-fill" id="fb1" style="width:0%;background:#22C55E;"></div>
+                    </div>
+                </div>
+                <div class="factor-card">
+                    <div class="factor-icon" style="background:rgba(240,180,41,0.15);">📊</div>
+                    <div class="factor-name">Credit Usage</div>
+                    <div class="factor-weight">30% of score</div>
+                    <div class="factor-bar-wrap">
+                        <div class="factor-bar-fill" id="fb2" style="width:0%;background:#F0B429;"></div>
+                    </div>
+                </div>
+                <div class="factor-card">
+                    <div class="factor-icon" style="background:rgba(56,189,248,0.15);">📅</div>
+                    <div class="factor-name">Credit Age</div>
+                    <div class="factor-weight">15% of score</div>
+                    <div class="factor-bar-wrap">
+                        <div class="factor-bar-fill" id="fb3" style="width:0%;background:#38BDF8;"></div>
+                    </div>
+                </div>
+                <div class="factor-card">
+                    <div class="factor-icon" style="background:rgba(108,99,255,0.15);">🔍</div>
+                    <div class="factor-name">New Inquiries</div>
+                    <div class="factor-weight">10% of score</div>
+                    <div class="factor-bar-wrap">
+                        <div class="factor-bar-fill" id="fb4" style="width:0%;background:#6C63FF;"></div>
+                    </div>
+                </div>
+                <div class="factor-card">
+                    <div class="factor-icon" style="background:rgba(0,212,170,0.15);">🗂️</div>
+                    <div class="factor-name">Credit Mix</div>
+                    <div class="factor-weight">10% of score</div>
+                    <div class="factor-bar-wrap">
+                        <div class="factor-bar-fill" id="fb5" style="width:0%;background:#00D4AA;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── How is this score calculated? (new explainer for clarity) ── -->
+        <div class="card fade-up" style="margin-bottom:1.25rem; border-left: 3px solid var(--accent);">
+            <div style="padding:1.25rem 1.5rem 0.5rem;">
+                <div style="display:flex;align-items:center;gap:0.6rem;margin-bottom:0.75rem;">
+                    <span style="font-size:1.4rem;">🧮</span>
+                    <div>
+                        <p style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--accent);font-weight:700;margin-bottom:0.15rem;">How it works</p>
+                        <h2 style="font-size:1rem;font-weight:700;color:var(--text);">How is your Degree Cents score calculated?</h2>
+                    </div>
+                </div>
+                <p style="font-size:0.87rem;line-height:1.7;color:var(--text-muted);margin-bottom:1rem;">
+                    Your score here is a <strong style="color:var(--text)">simulated behavioural score</strong> — it is not your real TransUnion or Experian score. It reflects your financial habits inside Degree Cents and gives you a realistic picture of where you'd likely stand with SA's credit bureaus.
+                </p>
+                <div style="display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;margin-bottom:1rem;">
+                    <div style="background:var(--card2);border-radius:10px;padding:0.9rem;border:1px solid var(--border);">
+                        <div style="font-size:1rem;margin-bottom:0.4rem;">📅</div>
+                        <div style="font-size:0.8rem;font-weight:700;color:var(--text);margin-bottom:0.2rem;">Payment History <span style="color:var(--gold);">35%</span></div>
+                        <div style="font-size:0.77rem;color:var(--text-muted);line-height:1.5;">Do you consistently stay within budget? Every month you don't overspend is counted as an "on-time payment" equivalent.</div>
+                    </div>
+                    <div style="background:var(--card2);border-radius:10px;padding:0.9rem;border:1px solid var(--border);">
+                        <div style="font-size:1rem;margin-bottom:0.4rem;">💳</div>
+                        <div style="font-size:0.8rem;font-weight:700;color:var(--text);margin-bottom:0.2rem;">Credit Utilisation <span style="color:var(--gold);">30%</span></div>
+                        <div style="font-size:0.77rem;color:var(--text-muted);line-height:1.5;">How much of your budget are you spending? Staying below 70% of your monthly income in spending keeps this score healthy.</div>
+                    </div>
+                    <div style="background:var(--card2);border-radius:10px;padding:0.9rem;border:1px solid var(--border);">
+                        <div style="font-size:1rem;margin-bottom:0.4rem;">📆</div>
+                        <div style="font-size:0.8rem;font-weight:700;color:var(--text);margin-bottom:0.2rem;">Account Length <span style="color:var(--gold);">15%</span></div>
+                        <div style="font-size:0.77rem;color:var(--text-muted);line-height:1.5;">How long have you been using Degree Cents? Consistent use over more months steadily improves this factor.</div>
+                    </div>
+                    <div style="background:var(--card2);border-radius:10px;padding:0.9rem;border:1px solid var(--border);">
+                        <div style="font-size:1rem;margin-bottom:0.4rem;">🎯</div>
+                        <div style="font-size:0.8rem;font-weight:700;color:var(--text);margin-bottom:0.2rem;">Savings Discipline <span style="color:var(--gold);">20%</span></div>
+                        <div style="font-size:0.77rem;color:var(--text-muted);line-height:1.5;">Are you actively saving toward goals? Regular contributions show lenders you can plan and prioritise money.</div>
+                    </div>
+                </div>
+                <div style="background:rgba(124,111,255,0.07);border:1px solid rgba(124,111,255,0.2);border-radius:10px;padding:0.8rem 1rem;font-size:0.82rem;color:var(--text-muted);line-height:1.6;">
+                    <strong style="color:var(--accent);">💡 Real-world note:</strong> SA's credit bureaus (TransUnion, Experian, Compuscan) use your actual credit accounts and payment history from banks. This score helps you build good habits <em>before</em> you have formal credit — so you start your credit history strong.
+                </div>
+            </div>
+        </div>
+
+        <!-- ── Education cards ── -->
+        <div class="edu-grid fade-up delay-1">
+            <div class="card edu-card">
+                <h3>What is a Credit Score?</h3>
+                <p>A 3-digit number (300–999) that tells lenders how reliably you repay debt. Without one you're invisible to the formal economy — no lease, no phone contract, no home loan.</p>
+            </div>
+            <div class="card edu-card">
+                <h3>Why Students Start at 450</h3>
+                <p>New to credit = thin file. Degree Cents gives you a starting score of 450 and tracks your financial behaviour to show bureaus you're responsible — without needing existing debt.</p>
+            </div>
+            <div class="card edu-card">
+                <h3>What Hurts Your Score</h3>
+                <p>Missing payments, using more than 30% of your credit limit, applying for too many accounts at once, and defaulting on store cards or cellphone contracts. One missed payment can drop you 50–100 points.</p>
+            </div>
+            <div class="card edu-card">
+                <h3>The Money Impact</h3>
+                <p>A score above 700 can save you <strong>R500,000+</strong> in interest over a 20-year home loan. It also determines your rental deposit, cell contract eligibility, and car finance rate.</p>
+            </div>
+        </div>
+
+        <!-- ── Action tips ── -->
+        <div class="card fade-up delay-2" style="margin-bottom:1.25rem;">
+            <div style="padding:1rem 1.25rem 0.75rem;">
+                <p style="font-size:0.68rem;text-transform:uppercase;letter-spacing:0.12em;color:var(--gold);font-weight:700;margin-bottom:0.25rem;">Quick Wins</p>
+                <h2 style="font-size:1rem;font-weight:700;margin-bottom:0.75rem;">How to improve your score right now</h2>
+            </div>
+            <div class="tips-list" style="padding:0 1.25rem 1.25rem;">
+                <div class="tip-row">
+                    <div class="tip-icon" style="background:rgba(34,197,94,0.15);">✅</div>
+                    <div class="tip-text">
+                        <strong>Pay every bill on time</strong>
+                        <span>Even a R99 phone contract builds history. Set a debit order so you never miss a payment — this alone is 35% of your score.</span>
+                    </div>
+                </div>
+                <div class="tip-row">
+                    <div class="tip-icon" style="background:rgba(240,180,41,0.15);">💡</div>
+                    <div class="tip-text">
+                        <strong>Keep credit usage below 30%</strong>
+                        <span>If your credit limit is R1,000 never owe more than R300 at month end. High utilisation is the second biggest score killer.</span>
+                    </div>
+                </div>
+                <div class="tip-row">
+                    <div class="tip-icon" style="background:rgba(56,189,248,0.15);">🚫</div>
+                    <div class="tip-text">
+                        <strong>Don't apply for multiple accounts</strong>
+                        <span>Each application triggers a hard inquiry that drops your score temporarily. Space applications at least 6 months apart.</span>
+                    </div>
+                </div>
+                <div class="tip-row">
+                    <div class="tip-icon" style="background:rgba(108,99,255,0.15);">📈</div>
+                    <div class="tip-text">
+                        <strong>Hit your savings goals here</strong>
+                        <span>Consistently contributing to your Degree Cents goals demonstrates financial discipline and is reflected in your behavioural score.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ── CTA ── -->
+        <div class="learn-cta fade-up delay-2">
+            <div>
+                <strong style="font-size:0.95rem;">Want to understand credit deeply?</strong>
+                <p>The Learn hub has a full SA credit module — bureaus, score bands, building credit as a student, and avoiding debt traps.</p>
+            </div>
+            <a href="/Learn" class="btn btn-primary" style="white-space:nowrap;flex-shrink:0;">Open Learn Hub →</a>
+        </div>
+
+    </div>
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+    if (!currentUser) { window.location.href = '/Account/Login'; return; }
+
+    const score = currentUser.creditScore || 450;
+    document.getElementById('c-score').textContent = score;
+
+    // ── Band config ──
+    const bands = [
+        { min:300,  max:579,  label:'Poor',      color:'#EF4444', desc:'Limited access to credit. Focus on building history.' },
+        { min:580,  max:669,  label:'Fair',       color:'#F97316', desc:'Some lenders will consider you. Keep improving.' },
+        { min:670,  max:739,  label:'Good',       color:'#EAB308', desc:'You qualify for most products at standard rates.' },
+        { min:740,  max:799,  label:'Very Good',  color:'#22C55E', desc:'Better rates and easier approvals. Well done.' },
+        { min:800,  max:999,  label:'Excellent',  color:'#15803D', desc:'Top tier. Lowest rates and best terms available.' },
+    ];
+    const band = bands.find(b => score >= b.min && score <= b.max) || bands[0];
+
+    // Badge
+    const badge = document.getElementById('bandBadge');
+    badge.textContent = band.label;
+    badge.style.background = band.color + '22';
+    badge.style.color = band.color;
+    badge.style.border = '1px solid ' + band.color + '44';
+    document.getElementById('bandDesc').textContent = band.desc;
+
+    // Ring
+    const circumference = 2 * Math.PI * 80; // r=80
+    const pct = (score - 300) / 699;
+    const fill = document.getElementById('ringFill');
+    fill.setAttribute('stroke-dasharray', circumference);
+    fill.setAttribute('stroke-dashoffset', circumference);
+    fill.setAttribute('stroke', band.color);
+    setTimeout(() => {
+        fill.style.strokeDashoffset = circumference * (1 - pct);
+    }, 300);
+
+    // Band pointer
+    setTimeout(() => {
+        document.getElementById('bandPointer').style.left = (pct * 100) + '%';
+        document.getElementById('bandPointer').style.borderColor = band.color;
+        document.getElementById('bandPointer').style.boxShadow = '0 0 12px ' + band.color + '80';
+    }, 400);
+
+    // Factor bars — approximate from score
+    const scorePct = pct * 100;
+    setTimeout(() => {
+        document.getElementById('fb1').style.width = Math.min(100, scorePct + 10) + '%';
+        document.getElementById('fb2').style.width = Math.max(20, scorePct - 10) + '%';
+        document.getElementById('fb3').style.width = Math.min(100, scorePct + 5) + '%';
+        document.getElementById('fb4').style.width = Math.max(30, scorePct) + '%';
+        document.getElementById('fb5').style.width = Math.max(25, scorePct - 5) + '%';
+    }, 600);
+});
+</script>

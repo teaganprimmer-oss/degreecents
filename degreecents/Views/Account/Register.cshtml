@@ -1,0 +1,277 @@
+@{
+    ViewData["Title"] = "Create Account";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .auth-page {
+        min-height: calc(100vh - 64px);
+        display: flex; align-items: center; justify-content: center;
+        padding: 2rem;
+        background: radial-gradient(ellipse 60% 60% at 50% 0%, rgba(201,168,76,0.06) 0%, transparent 70%), var(--black);
+    }
+    .auth-card {
+        width: 100%; max-width: 440px;
+        background: var(--card); border: 1px solid var(--border);
+        border-radius: 20px; padding: 2.5rem;
+        box-shadow:none;
+    }
+    .auth-logo { text-align: center; margin-bottom: 1.75rem; }
+    .auth-logo h1 { font-family: 'Fraunces', serif; font-size: 1.8rem; font-weight: 700; color: var(--gold); }
+    .auth-logo p  { color: var(--text-muted); font-size: 0.85rem; margin-top: 0.3rem; }
+    .auth-footer  { text-align: center; margin-top: 1.5rem; font-size: 0.83rem; color: var(--text-muted); }
+    .auth-footer a { color: var(--gold); text-decoration: none; }
+
+    .step-indicator { display: flex; gap: 0.4rem; margin-bottom: 1.5rem; }
+    .step-dot { flex: 1; height: 3px; border-radius: 99px; background: var(--border); transition: background 0.3s; }
+    .step-dot.active { background: var(--gold); }
+
+    /* Inline field error */
+    .field-err {
+        font-size: 0.76rem; color: var(--danger);
+        margin-top: 0.3rem; display: none;
+    }
+    .form-control.invalid { border-color: var(--danger); }
+    .form-control.valid   { border-color: var(--success); }
+
+    .bank-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 0.6rem; }
+    .bank-btn {
+        padding: 0.65rem 0.5rem; border-radius: 8px; text-align: center;
+        border: 1.5px solid var(--border); background: var(--card2);
+        cursor: pointer; transition: all 0.15s;
+        font-size: 0.78rem; font-weight: 600; color: var(--text-muted);
+    }
+    .bank-btn:hover, .bank-btn.selected { border-color: var(--gold); color: var(--gold); background: var(--gold-subtle); }
+</style>
+
+<div class="auth-page">
+    <div class="auth-card fade-up">
+        <div class="auth-logo">
+            <img src="/images/logo.png" alt="Degree Cents" style="height:72px;width:auto;margin-bottom:0.75rem;" />
+            <h1>Degree Cents</h1>
+            <p>Create your free account</p>
+        </div>
+
+        <div id="reg-err" class="alert alert-danger" style="display:none"></div>
+
+        <div class="step-indicator">
+            <div class="step-dot active" id="dot1"></div>
+            <div class="step-dot"        id="dot2"></div>
+            <div class="step-dot"        id="dot3"></div>
+        </div>
+
+        <!-- Step 1 -->
+        <div id="step1">
+            <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1.2rem;">Step 1 of 3 — Your Details</p>
+
+            <div class="form-group">
+                <label class="form-label">Full Name</label>
+                <input type="text" id="r_name" class="form-control" placeholder="e.g. John Doe"
+                       oninput="validateField(this,'name')" />
+                <div class="field-err" id="err_name">Please enter your full name.</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" id="r_email" class="form-control" placeholder="e.g. john@gmail.com"
+                       oninput="validateField(this,'email')" />
+                <div class="field-err" id="err_email">Please enter a valid email address.</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" id="r_pass" class="form-control" placeholder="Min. 8 characters"
+                       oninput="validateField(this,'pass')" />
+                <div class="field-err" id="err_pass">Password must be at least 8 characters.</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Confirm Password</label>
+                <input type="password" id="r_pass2" class="form-control" placeholder="Repeat password"
+                       oninput="validateField(this,'pass2')" />
+                <div class="field-err" id="err_pass2">Passwords do not match.</div>
+            </div>
+            <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="nextStep(2)">Continue →</button>
+        </div>
+
+        <!-- Step 2 -->
+        <div id="step2" style="display:none;">
+            <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1.2rem;">Step 2 of 3 — Financial Profile</p>
+            <div class="form-group">
+                <label class="form-label">Funding Type</label>
+                <select id="r_fund" class="form-control">
+                    <option value="NSFAS Bursary">NSFAS Bursary</option>
+                    <option value="Private Bursary / Scholarship">Private Bursary / Scholarship</option>
+                    <option value="Parent / Family Funded">Parent / Family Funded</option>
+                    <option value="Part-time Employment">Part-time Employment</option>
+                </select>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Monthly Income / Allowance (ZAR)</label>
+                <input type="number" id="r_income" class="form-control" placeholder="e.g. 4500"
+                       min="0" step="1"
+                       oninput="validateField(this,'income')" />
+                <div class="field-err" id="err_income">Please enter a valid amount (R 0 or more).</div>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Primary Financial Goal</label>
+                <select id="r_goal" class="form-control">
+                    <option>Build a credit score</option>
+                    <option>Manage a budget better</option>
+                    <option>Save for a specific goal</option>
+                    <option>Start a student business</option>
+                    <option>Improve financial literacy</option>
+                </select>
+            </div>
+            <div style="display:flex;gap:0.75rem;">
+                <button class="btn btn-outline" style="flex:1;justify-content:center;" onclick="showStep(1)">← Back</button>
+                <button class="btn btn-primary" style="flex:2;justify-content:center;" onclick="nextStep(3)">Continue →</button>
+            </div>
+        </div>
+
+        <!-- Step 3 -->
+        <div id="step3" style="display:none;">
+            <p style="font-size:0.78rem;color:var(--text-muted);margin-bottom:1.2rem;">Step 3 of 3 — Link Your Bank (Optional)</p>
+            <div class="alert alert-info" style="font-size:0.8rem;margin-bottom:1.2rem;">
+                Choose your bank to auto-import transactions later. You can always skip this and link it in Settings.
+            </div>
+            <label class="form-label" style="margin-bottom:0.7rem;display:block;">Your Bank</label>
+            <div class="bank-grid">
+                <div class="bank-btn" onclick="selectBank(this,'FNB')">FNB</div>
+                <div class="bank-btn" onclick="selectBank(this,'Standard Bank')">Standard Bank</div>
+                <div class="bank-btn" onclick="selectBank(this,'ABSA')">ABSA</div>
+                <div class="bank-btn" onclick="selectBank(this,'Nedbank')">Nedbank</div>
+                <div class="bank-btn" onclick="selectBank(this,'Capitec')">Capitec</div>
+                <div class="bank-btn" onclick="selectBank(this,'Investec')">Investec</div>
+            </div>
+            <p style="font-size:0.74rem;color:var(--text-muted);margin:0.75rem 0 1.2rem;">
+                Selected: <strong style="color:var(--gold)" id="sel_bank_lbl">None selected</strong>
+            </p>
+            <div style="display:flex;gap:0.75rem;">
+                <button class="btn btn-outline" style="flex:1;justify-content:center;" onclick="showStep(2)">← Back</button>
+                <button class="btn btn-primary" style="flex:2;justify-content:center;" onclick="doRegister()">Create Account</button>
+            </div>
+            <div style="text-align:center;margin-top:0.85rem;">
+                <button onclick="skipBank()" style="background:none;border:none;color:var(--text-muted);font-size:0.8rem;cursor:pointer;text-decoration:underline;font-family:var(--body-font);">
+                    Skip — I'll link my bank later
+                </button>
+            </div>
+        </div>
+
+        <div class="auth-footer">
+            Already have an account? <a href="/Account/Login">Sign in</a>
+        </div>
+    </div>
+</div>
+
+<script>
+var selectedBank = '';
+
+// isValidEmail is defined in site.js
+
+function validateField(el, type) {
+    var v = el.value.trim();
+    var err = document.getElementById('err_' + type);
+    var ok = false;
+    var msg = '';
+    if (type === 'name') {
+        ok = v.length >= 2 && /[a-zA-Z]/.test(v);
+        msg = 'Please enter your full name (at least 2 characters).';
+    }
+    if (type === 'email') {
+        ok = isValidEmail(v);
+        msg = 'Please enter a valid email address (e.g. john\x40gmail.com).';
+    }
+    if (type === 'pass') {
+        ok = v.length >= 8;
+        msg = 'Password must be at least 8 characters.';
+    }
+    if (type === 'pass2') {
+        var p1 = document.getElementById('r_pass').value;
+        ok = v.length >= 8 && v === p1;
+        msg = v.length < 8 ? 'Password must be at least 8 characters.' : 'Passwords do not match.';
+    }
+    if (type === 'income') {
+        var num = parseFloat(v);
+        ok = v !== '' && !isNaN(num) && num >= 0;
+        msg = (!isNaN(num) && num < 0) ? 'Income cannot be negative — enter R 0 or more.' : 'Please enter a valid amount (e.g. 4500).';
+    }
+    el.classList.toggle('invalid', !ok && v.length > 0);
+    el.classList.toggle('valid', ok);
+    if (err) {
+        if (!ok && v.length > 0) { err.textContent = msg; err.style.display = 'block'; }
+        else { err.style.display = 'none'; }
+    }
+    return ok;
+}
+
+function showStep(n) {
+    [1,2,3].forEach(function(i) {
+        document.getElementById('step'+i).style.display = i===n ? 'block' : 'none';
+    });
+    document.getElementById('reg-err').style.display = 'none';
+    ['dot1','dot2','dot3'].forEach(function(id,i) {
+        document.getElementById(id).classList.toggle('active', i < n);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function nextStep(n) {
+    var errEl = document.getElementById('reg-err');
+    errEl.style.display = 'none';
+
+    if (n === 2) {
+        var nameOk  = validateField(document.getElementById('r_name'),  'name');
+        var emailOk = validateField(document.getElementById('r_email'), 'email');
+        var passOk  = validateField(document.getElementById('r_pass'),  'pass');
+        var pass2Ok = validateField(document.getElementById('r_pass2'), 'pass2');
+        if (!nameOk || !emailOk || !passOk || !pass2Ok) {
+            errEl.textContent = 'Please fix the highlighted fields before continuing.';
+            errEl.style.display = 'block';
+            var firstBad = document.querySelector('#step1 .form-control.invalid');
+            if (firstBad) firstBad.focus();
+            return; // HARD BLOCK — cannot proceed
+        }
+        var members = loadMembers();
+        if (members.find(function(m){ return m.email.toLowerCase() === document.getElementById('r_email').value.trim().toLowerCase(); })) {
+            errEl.innerHTML = 'An account with that email already exists. <a href="/Account/Login" style="color:var(--gold);font-weight:700;">Sign in instead →</a>';
+            errEl.style.display = 'block';
+            document.getElementById('r_email').classList.add('invalid');
+            return; // HARD BLOCK
+        }
+    }
+
+    if (n === 3) {
+        var incEl = document.getElementById('r_income');
+        var incVal = parseFloat(incEl.value);
+        var incOk  = validateField(incEl, 'income');
+        if (!incOk) {
+            errEl.textContent = (!isNaN(incVal) && incVal < 0)
+                ? 'Income cannot be negative. Please enter R 0 or more.'
+                : 'Please enter your monthly income or allowance before continuing.';
+            errEl.style.display = 'block';
+            incEl.focus();
+            return; // HARD BLOCK — cannot proceed
+        }
+        // Safety clamp — strip out any negative that slipped through
+        if (incVal < 0) incEl.value = '0';
+    }
+
+    showStep(n);
+}
+
+function selectBank(el, bankName) {
+    document.querySelectorAll('.bank-btn').forEach(function(b){ b.classList.remove('selected'); });
+    el.classList.add('selected');
+    selectedBank = bankName;
+    document.getElementById('sel_bank_lbl').textContent = bankName;
+}
+
+function skipBank() {
+    selectedBank = '';
+    doRegister();
+}
+</script>
+<script>
+    document.addEventListener('DOMContentLoaded', function() {
+        var u = JSON.parse(localStorage.getItem('dc_currentUser') || 'null');
+        if (u) { window.location.href = '/Dashboard'; }
+    });
+</script>

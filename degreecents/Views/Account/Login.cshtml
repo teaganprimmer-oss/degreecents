@@ -1,0 +1,267 @@
+@{
+    ViewData["Title"] = "Sign In";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .auth-page {
+        min-height: calc(100vh - 64px);
+        display: flex; align-items: center; justify-content: center;
+        padding: 2rem;
+        background: radial-gradient(ellipse 60% 60% at 50% 0%, rgba(201,168,76,0.06) 0%, transparent 70%), var(--black);
+    }
+    .auth-card {
+        width: 100%; max-width: 400px;
+        background: var(--card); border: 1px solid var(--border);
+        border-radius: 20px; padding: 2.5rem;
+        box-shadow:none;
+    }
+    .auth-logo { text-align: center; margin-bottom: 2rem; }
+    .auth-logo h1 { font-family: 'Fraunces', serif; font-size: 1.8rem; font-weight: 700; color: var(--gold); }
+    .auth-logo p  { color: var(--text-muted); font-size: 0.85rem; margin-top: 0.3rem; }
+    .auth-footer  { text-align: center; margin-top: 1.5rem; font-size: 0.83rem; color: var(--text-muted); }
+    .auth-footer a { color: var(--gold); text-decoration: none; }
+    .form-hint { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.3rem; }
+
+    /* Password reset panel */
+    .reset-panel { display: none; }
+    .reset-panel.open { display: block; }
+    .auth-view { transition: opacity 0.2s; }
+
+    @@media (max-width: 480px) {
+        .auth-card { padding: 1.75rem 1.25rem; border-radius: 14px; }
+    }
+</style>
+
+<div class="auth-page">
+    <div class="auth-card fade-up">
+        <div class="auth-logo">
+            <img src="/images/logo.png" alt="Degree Cents" style="height:64px;width:auto;margin-bottom:0.6rem;" />
+            <h1>Degree Cents</h1>
+            <p id="auth-subtitle">Welcome back — sign in to your account</p>
+        </div>
+
+        <!-- ── Login view ── -->
+        <div id="view-login">
+            <div id="login-err" class="alert alert-danger" style="display:none"></div>
+
+            <div class="form-group">
+                <label class="form-label">Email Address</label>
+                <input type="email" id="l_email" class="form-control" placeholder="e.g. john@gmail.com"
+                       onblur="(function(el){var v=el.value.trim();if(v&&!isValidEmail(v)){el.classList.add('invalid');}else{el.classList.remove('invalid');}})(this)"
+                       onfocus="this.classList.remove('invalid')"
+                       onkeydown="if(event.key==='Enter') document.getElementById('l_pass').focus()" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Password</label>
+                <input type="password" id="l_pass" class="form-control" placeholder="Your password"
+                       onkeydown="if(event.key==='Enter') doLogin()" />
+                <div class="form-hint">Demo: admin@degreecents.co.za / admin123</div>
+            </div>
+
+            <div class="flex-between" style="margin-bottom:1.5rem;">
+                <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.82rem;color:var(--text-muted);cursor:pointer;">
+                    <input type="checkbox" id="rememberMe" checked /> Remember me
+                </label>
+                <button onclick="showReset()" style="background:none;border:none;font-size:0.82rem;color:var(--gold);cursor:pointer;padding:0;font-family:var(--body-font);">
+                    Forgot password?
+                </button>
+            </div>
+
+            <button class="btn btn-primary" style="width:100%;justify-content:center;" onclick="doLogin()">Sign In</button>
+
+            <div class="auth-footer">
+                New to Degree Cents? <a href="/Account/Register">Create account</a>
+            </div>
+        </div>
+
+        <!-- ── Password reset view ── -->
+        <div id="view-reset" style="display:none;">
+            <div id="reset-err"  class="alert alert-danger"  style="display:none;margin-bottom:1rem;"></div>
+            <div id="reset-ok"   class="alert alert-success" style="display:none;margin-bottom:1rem;"></div>
+
+            <!-- Step 1: enter email -->
+            <div id="reset-step1">
+                <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:1.25rem;">
+                    Enter your registered email and we'll generate a reset code for you.
+                </p>
+                <div class="form-group">
+                    <label class="form-label">Email Address</label>
+                    <input type="email" id="reset-email" class="form-control" placeholder="e.g. john@gmail.com"
+                           onkeydown="if(event.key==='Enter') sendResetCode()" />
+                </div>
+                <div style="display:flex;gap:0.75rem;margin-top:0.5rem;">
+                    <button class="btn btn-outline" style="flex:1;justify-content:center;" onclick="showLogin()">← Back</button>
+                    <button class="btn btn-primary" style="flex:2;justify-content:center;" onclick="sendResetCode()">Send Reset Code</button>
+                </div>
+            </div>
+
+            <!-- Step 2: enter code + new password -->
+            <div id="reset-step2" style="display:none;">
+                <p style="font-size:0.84rem;color:var(--text-muted);margin-bottom:1.25rem;">
+                    A 6-digit code has been generated. In a real app this would be emailed —
+                    for this demo, check the box below to reveal it.
+                </p>
+                <div class="alert alert-info" id="demo-code-box" style="font-size:0.82rem;margin-bottom:1rem;display:none;">
+                    Your demo reset code: <strong id="demo-code-display" style="font-family:monospace;font-size:1rem;letter-spacing:0.15em;color:var(--gold);"></strong>
+                </div>
+                <div style="margin-bottom:1rem;">
+                    <label style="display:flex;align-items:center;gap:0.5rem;font-size:0.8rem;color:var(--text-muted);cursor:pointer;">
+                        <input type="checkbox" onchange="document.getElementById('demo-code-box').style.display=this.checked?'block':'none';" />
+                        Show demo code (replaces email delivery)
+                    </label>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">6-Digit Code</label>
+                    <input type="text" id="reset-code-input" class="form-control" placeholder="e.g. 483921"
+                           maxlength="6" style="letter-spacing:0.2em;font-family:monospace;font-size:1.1rem;" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">New Password</label>
+                    <input type="password" id="reset-newpass" class="form-control" placeholder="Min. 8 characters" />
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Confirm New Password</label>
+                    <input type="password" id="reset-newpass2" class="form-control" placeholder="Repeat password" />
+                </div>
+                <div style="display:flex;gap:0.75rem;">
+                    <button class="btn btn-outline" style="flex:1;justify-content:center;" onclick="showResetStep1()">← Back</button>
+                    <button class="btn btn-primary" style="flex:2;justify-content:center;" onclick="confirmReset()">Reset Password</button>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<script>
+var _resetCode  = '';
+var _resetEmail = '';
+
+document.addEventListener('DOMContentLoaded', function() {
+    // If already logged in, go straight to dashboard
+    var u = JSON.parse(localStorage.getItem('dc_currentUser') || 'null');
+    if (u) { window.location.href = '/Dashboard'; }
+});
+
+function showLogin() {
+    document.getElementById('view-login').style.display = 'block';
+    document.getElementById('view-reset').style.display = 'none';
+    document.getElementById('auth-subtitle').textContent = 'Welcome back — sign in to your account';
+    document.getElementById('login-err').style.display = 'none';
+}
+
+function showReset() {
+    document.getElementById('view-login').style.display = 'none';
+    document.getElementById('view-reset').style.display = 'block';
+    document.getElementById('auth-subtitle').textContent = 'Reset your password';
+    document.getElementById('reset-err').style.display = 'none';
+    document.getElementById('reset-ok').style.display  = 'none';
+}
+
+function showResetStep1() {
+    document.getElementById('reset-step1').style.display = 'block';
+    document.getElementById('reset-step2').style.display = 'none';
+    document.getElementById('reset-err').style.display = 'none';
+    document.getElementById('reset-ok').style.display  = 'none';
+}
+
+function sendResetCode() {
+    var email = document.getElementById('reset-email').value.trim().toLowerCase();
+    var errEl = document.getElementById('reset-err');
+    var okEl  = document.getElementById('reset-ok');
+
+    if (!email || email.indexOf('@@') === -1 || email.indexOf('.') === -1) {
+        errEl.textContent = 'Please enter a valid email address.';
+        errEl.style.display = 'block';
+        okEl.style.display = 'none';
+        return;
+    }
+
+    var members = loadMembers();
+    var user = members.find(function(m) { return m.email.toLowerCase() === email; });
+
+    if (!user) {
+        errEl.textContent = 'No account found with that email address.';
+        errEl.style.display = 'block';
+        okEl.style.display = 'none';
+        return;
+    }
+
+    // Generate 6-digit code and store it temporarily
+    _resetCode  = String(Math.floor(100000 + Math.random() * 900000));
+    _resetEmail = email;
+    localStorage.setItem('dc_reset_code',  _resetCode);
+    localStorage.setItem('dc_reset_email', _resetEmail);
+    localStorage.setItem('dc_reset_exp',   String(Date.now() + 15 * 60 * 1000)); // 15 min
+
+    document.getElementById('demo-code-display').textContent = _resetCode;
+    errEl.style.display = 'none';
+    okEl.textContent = 'Reset code generated! In production this would be emailed. Use the checkbox below to see it.';
+    okEl.style.display = 'block';
+
+    document.getElementById('reset-step1').style.display = 'none';
+    document.getElementById('reset-step2').style.display = 'block';
+}
+
+function confirmReset() {
+    var code     = document.getElementById('reset-code-input').value.trim();
+    var newPass  = document.getElementById('reset-newpass').value;
+    var newPass2 = document.getElementById('reset-newpass2').value;
+    var errEl    = document.getElementById('reset-err');
+    var okEl     = document.getElementById('reset-ok');
+
+    errEl.style.display = 'none';
+    okEl.style.display  = 'none';
+
+    var storedCode  = localStorage.getItem('dc_reset_code');
+    var storedEmail = localStorage.getItem('dc_reset_email');
+    var expiry      = parseInt(localStorage.getItem('dc_reset_exp') || '0');
+
+    if (Date.now() > expiry) {
+        errEl.textContent = 'This reset code has expired. Please request a new one.';
+        errEl.style.display = 'block';
+        return;
+    }
+    if (code !== storedCode) {
+        errEl.textContent = 'Incorrect code. Please check and try again.';
+        errEl.style.display = 'block';
+        return;
+    }
+    if (newPass.length < 8) {
+        errEl.textContent = 'New password must be at least 8 characters.';
+        errEl.style.display = 'block';
+        return;
+    }
+    if (newPass !== newPass2) {
+        errEl.textContent = 'Passwords do not match.';
+        errEl.style.display = 'block';
+        return;
+    }
+
+    // Update the password
+    var members = loadMembers();
+    var user = members.find(function(m) { return m.email.toLowerCase() === storedEmail; });
+    if (!user) {
+        errEl.textContent = 'Account not found. Please try again.';
+        errEl.style.display = 'block';
+        return;
+    }
+    user.password = newPass;
+    saveMembers(members);
+
+    // Clean up reset tokens
+    localStorage.removeItem('dc_reset_code');
+    localStorage.removeItem('dc_reset_email');
+    localStorage.removeItem('dc_reset_exp');
+
+    okEl.textContent = 'Password reset successfully! Signing you in…';
+    okEl.style.display = 'block';
+
+    // Auto sign in
+    setTimeout(function() {
+        localStorage.setItem('dc_currentUser', JSON.stringify(user));
+        window.location.href = '/Dashboard';
+    }, 1200);
+}
+</script>
